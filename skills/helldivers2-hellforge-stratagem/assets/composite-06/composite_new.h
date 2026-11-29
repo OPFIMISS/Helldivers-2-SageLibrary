@@ -29,7 +29,8 @@ static void composite_new_entities(HfMod* mod)
         const bool fed=pack_row && pack_stride==sizeof(pack) && !api->read(pack_row,&pack,sizeof(pack)) &&
             pack.assisted_reload_weapon==composite_weapons[i] && pack.capacity==(i==2?1000:COMPOSITE_RIPPER_CAPACITY);
         const unsigned state=!readable || !fed?1:
-            weapon.projectile!=composite_rounds[i==2?0:5] || !weapon.infinite_ammo?2:3;
+            weapon.projectile!=composite_rounds[i==2?0:5] || !weapon.infinite_ammo ||
+                (i==3 && weapon.weapon_function_projectile_type)?2:3;
         if (state!=composite_entity_status[i]) {
             api->log(mod,"Composite %s entity state %u; private feed %u, projectile %u",
                 i==2?"Storm":"Ripper",state,fed,readable?weapon.projectile:0);
@@ -70,6 +71,7 @@ static bool composite_new_install(HfMod* mod,uint32_t heading)
         unsigned n=0;
         weapon_fields[i][n++]=(HfSet){HF_FIELD(ProjectileWeapon,projectile),HF_U32(composite_rounds[i?5:0])};
         weapon_fields[i][n++]=(HfSet){HF_FIELD(ProjectileWeapon,projectile_entity),HF_U64(0)};
+        if (i) weapon_fields[i][n++]=(HfSet){HF_FIELD(ProjectileWeapon,weapon_function_projectile_type),HF_U32(0)};
         weapon_fields[i][n++]=(HfSet){HF_FIELD(ProjectileWeapon,infinite_ammo),HF_U8(1)};
         weapon_fields[i][n++]=(HfSet){HF_FIELD(WeaponData,horizontal_spread),HF_F32(i?400:0)};
         weapon_fields[i][n++]=(HfSet){HF_FIELD(WeaponData,vertical_spread),HF_F32(i?400:0)};

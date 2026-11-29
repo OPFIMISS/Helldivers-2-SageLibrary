@@ -32,10 +32,15 @@ static unsigned composite_ripper_cost(unsigned mode)
     return mode?COMPOSITE_RIPPER_SLUG_COST:1;
 }
 
-static bool composite_ripper_repeat(CompositeWeapon* w,uintptr_t state,uint32_t shot)
+static void composite_ripper_begin(CompositeWeapon* w)
 {
-    if (w->volley_seen && w->volley_state==state && w->volley_shot==shot) return true;
-    w->volley_seen=true;w->volley_state=state;w->volley_shot=shot;
+    w->volley_seen=false;w->volley_remaining=0;w->volley_allowed=false;
+}
+
+static bool composite_ripper_repeat(CompositeWeapon* w,uint32_t pellets)
+{
+    if (w->volley_seen && w->volley_remaining) {--w->volley_remaining;return true;}
+    w->volley_seen=true;w->volley_remaining=pellets-1;
     w->volley_mode=w->mode;w->volley_allowed=false;
     return false;
 }

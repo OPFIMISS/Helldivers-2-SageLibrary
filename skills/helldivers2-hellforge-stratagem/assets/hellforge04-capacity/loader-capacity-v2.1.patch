@@ -1,0 +1,32 @@
+--- a/native/mod-loader/stratagem_categories.c
++++ b/native/mod-loader/stratagem_categories.c
+@@ -24,7 +24,7 @@
+     uint8_t enabled, blocked, padding[2];
+ } PickerCandidate;
+ _Static_assert(sizeof(PickerCandidate) == 20, "native picker candidate layout");
+-static PickerCandidate g_pickerCandidates[STR_VANILLA];
++static PickerCandidate g_pickerCandidates[STR_VANILLA + STR_MAX_NEW];
+ static size_t g_pickerCandidateCount;
+ typedef int (*PickerCompare)(const void*, const void*);
+ static void (*g_pickerSort)(void*, size_t, size_t, PickerCompare);
+@@ -93,7 +93,8 @@
+ static void PickerSortCategories(void* data, size_t count, size_t width, PickerCompare compare)
+ {
+     g_pickerCandidateCount = 0;
+-    if (g_stratagemCategoriesActive && width == sizeof(PickerCandidate) && count <= STR_VANILLA)
++    if (g_stratagemCategoriesActive && width == sizeof(PickerCandidate) &&
++        count <= sizeof g_pickerCandidates / sizeof g_pickerCandidates[0])
+     {
+         PickerCandidate* candidates = data;
+         for (size_t i = 0; i < count; i++)
+--- a/native/mod-loader/hellforge_modloader.c
++++ b/native/mod-loader/hellforge_modloader.c
+@@ -1175,7 +1175,7 @@
+     g_log = OpenLog(L"modloader.log");
+     if (g_statsProbesSkipped) Note("stats: %d observation(s) in the plan could not be read and are not shown", g_statsProbesSkipped);
+     Note("HellForge mod loader, SDK %d, game build %s: %d code mod(s)", HF_MOD_SDK_VERSION, g_build, g_modCount);
+-    Note("local 0.4 capacity patch v2: stratagems %u, projectiles %u, damage types %u, entity definitions %u; original network widths", STR_MAX_NEW, PRJ_MAX_NEW, DMG_MAX_NEW, FIELD_MAX_DEFS);
++    Note("local 0.4 capacity patch v2.1: stratagems %u, projectiles %u, damage types %u, entity definitions %u; original network widths", STR_MAX_NEW, PRJ_MAX_NEW, DMG_MAX_NEW, FIELD_MAX_DEFS);
+     FnStart(); /* functions.c: the session's functions by name, before any mod asks (after the log opens) */
+     GlStart(); /* globals.c: and its globals */
+     ApiInit();
