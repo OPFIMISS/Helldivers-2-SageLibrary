@@ -1,0 +1,86 @@
+--- a/native/mod-loader/damage.c
++++ b/native/mod-loader/damage.c
+@@ -20,7 +20,7 @@
+ 
+ #define DMG_TABLE 0x37C60C0u
+ #define DMG_VANILLA 650u
+-#define DMG_MAX_NEW 64u
++#define DMG_MAX_NEW 512u /* Private relocated rows; also bounded by live_content.c's LC_MAX. */
+ #define DMG_ROW 76u
+ #define DMG_CLEAR 0x11F8E72u /* 41 B8 50 14 00 00: mov r8d, 0x1450 (650 slots) */
+ 
+--- a/native/mod-loader/hellforge_modloader.c
++++ b/native/mod-loader/hellforge_modloader.c
+@@ -1175,7 +1175,7 @@
+     g_log = OpenLog(L"modloader.log");
+     if (g_statsProbesSkipped) Note("stats: %d observation(s) in the plan could not be read and are not shown", g_statsProbesSkipped);
+     Note("HellForge mod loader, SDK %d, game build %s: %d code mod(s)", HF_MOD_SDK_VERSION, g_build, g_modCount);
+-    Note("local 0.4 capacity patch: stratagems %u, projectiles %u, entity definitions %u; original network widths", STR_MAX_NEW, PRJ_MAX_NEW, FIELD_MAX_DEFS);
++    Note("local 0.4 capacity patch v2: stratagems %u, projectiles %u, damage types %u, entity definitions %u; original network widths", STR_MAX_NEW, PRJ_MAX_NEW, DMG_MAX_NEW, FIELD_MAX_DEFS);
+     FnStart(); /* functions.c: the session's functions by name, before any mod asks (after the log opens) */
+     GlStart(); /* globals.c: and its globals */
+     ApiInit();
+--- a/native/mod-loader/table_growth.c
++++ b/native/mod-loader/table_growth.c
+@@ -24,6 +24,7 @@
+     GROW_SHIFT,              /* its shift */
+     GROW_MAGIC65,            /* the 65-bit form's magic of x / S: Magic65 */
+     GROW_SHIFT65,            /* its final shift */
++    GROW_MUL6,              /* lea eax,[rdx+rdx*2]; add eax,eax -> imul eax,edx,S; nop */
+ };
+ 
+ /* The u64 magic number of division by d: x / d == (x * m) >> (64 + shift) for every 64-bit x, with m below 2^64 and the
+@@ -76,6 +77,9 @@
+     case GROW_SHIFT: *ok = Magic64(slots, &magic, &shift); return shift;
+     case GROW_MAGIC65: *ok = Magic65(slots, &magic, &shift); return magic;
+     case GROW_SHIFT65: *ok = Magic65(slots, &magic, &shift); return shift;
++    case GROW_MUL6:
++        *ok = slots <= 127;
++        return 0x906600C26Bull | ((uint64_t)slots << 16);
+     default: *ok = 0; return 0;
+     }
+ }
+@@ -85,7 +89,8 @@
+  * anything. */
+ static int ImmediateFits(uint64_t value, uint8_t size)
+ {
+-    return size == 8 || (size == 4 && value <= 0x7FFFFFFFull) || (size == 1 && value <= 0x7Full);
++    return size == 8 || (size == 5 && value <= 0xFFFFFFFFFFull) ||
++        (size == 4 && value <= 0x7FFFFFFFull) || (size == 1 && value <= 0x7Full);
+ }
+ 
+ /* One rewrite: the instruction at `at` (its reviewed `length` bytes in `original`), its immediate at `immOffset`, of
+--- a/native/mod-loader/table_growth_sites.h
++++ b/native/mod-loader/table_growth_sites.h
+@@ -170,6 +170,25 @@
+     {0x514C98u, 6, 2, 4, GROW_INDEX_SCALED, 1u, {0x48, 0x05, 0xe0, 0x21, 0x00, 0x00}},
+     {0x5150EEu, 6, 2, 4, GROW_DEFAULT_OFFSET, 0u, {0x48, 0x05, 0xf8, 0xad, 0x02, 0x00}},
+     {0x61B007u, 6, 2, 4, GROW_DEFAULT_OFFSET, 0u, {0x48, 0x05, 0xf8, 0xad, 0x02, 0x00}},
++    /* Local 0.4 belt-weapon table 251: all three indexed lookups in build 25480438. */
++    {0x50BB86u, 10, 2, 8, GROW_MAGIC, 0u, {0x48,0xb8,0xab,0xaa,0xaa,0xaa,0xaa,0xaa,0xaa,0xaa}},
++    {0x50BB93u, 4, 3, 1, GROW_SHIFT, 0u, {0x48,0xc1,0xea,0x02}},
++    {0x50BB97u, 5, 0, 5, GROW_MUL6, 0u, {0x8d,0x04,0x52,0x03,0xc0}},
++    {0x50BBD4u, 3, 2, 1, GROW_S_MINUS_1, 0u, {0x83,0xf8,0x05}},
++    {0x50BBDBu, 4, 3, 1, GROW_S, 0u, {0x41,0x83,0xf9,0x06}},
++    {0x50BBECu, 4, 3, 1, GROW_INDEX_SCALED, 8u, {0x48,0x83,0xc0,0x0c}},
++    {0x50BC28u, 10, 2, 8, GROW_MAGIC, 0u, {0x48,0xb8,0xab,0xaa,0xaa,0xaa,0xaa,0xaa,0xaa,0xaa}},
++    {0x50BC35u, 4, 3, 1, GROW_SHIFT, 0u, {0x48,0xc1,0xea,0x02}},
++    {0x50BC39u, 5, 0, 5, GROW_MUL6, 0u, {0x8d,0x04,0x52,0x03,0xc0}},
++    {0x50BC74u, 3, 2, 1, GROW_S_MINUS_1, 0u, {0x83,0xf8,0x05}},
++    {0x50BC7Bu, 4, 3, 1, GROW_S, 0u, {0x41,0x83,0xfa,0x06}},
++    {0x50BC8Eu, 4, 3, 1, GROW_INDEX_SCALED, 8u, {0x49,0x83,0xc1,0x0c}},
++    {0x8C484Du, 10, 2, 8, GROW_MAGIC, 0u, {0x48,0xb8,0xab,0xaa,0xaa,0xaa,0xaa,0xaa,0xaa,0xaa}},
++    {0x8C485Au, 4, 3, 1, GROW_SHIFT, 0u, {0x48,0xc1,0xea,0x02}},
++    {0x8C485Eu, 5, 0, 5, GROW_MUL6, 0u, {0x8d,0x04,0x52,0x03,0xc0}},
++    {0x8C4898u, 3, 2, 1, GROW_S_MINUS_1, 0u, {0x83,0xf8,0x05}},
++    {0x8C489Fu, 4, 3, 1, GROW_S, 0u, {0x41,0x83,0xf9,0x06}},
++    {0x8C4934u, 4, 3, 1, GROW_INDEX_SCALED, 8u, {0x48,0x83,0xc0,0x0c}},
+ };
+ static const GrowthTable kGrowthTables[] = {
+     {5, 0, 540u, 271u, 160u, {1270u, 10u, 0, 1}, 0, 8}, /* WeaponMagazineComponentData */
+@@ -188,4 +207,5 @@
+     {236, 0, 730u, 366u, 1232u, {134189622u, 1u, 0, 0}, 137, 8}, /* WeaponDataComponentData */
+     {271, 0, 382u, 192u, 4872u, {134159568u, 1u, 0, 1}, 145, 14}, /* WeaponCustomizationComponentData */
+     {321, GROWTH_PROTECTED_MATCH, 542u, 272u, 616u, {134207294u, 1u, 0, 1}, 159, 8}, /* ProjectileWeaponComponentData */
++    {251, 0, 6u, 3u, 8u, {63u, 1u, 0, 1}, 167, 18}, /* Belt weapon: bounded by signed imm8 record offset. */
+ };

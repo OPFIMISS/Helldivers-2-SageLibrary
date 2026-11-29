@@ -1,0 +1,13 @@
+[
+  {"name":"打击者","en":"Striker","resources":["liuli/striker/revolver"]},
+  {"name":"激电","en":"Jidian","resources":["liuli/field_support/composite/thunder_weapon"]},
+  {"name":"炎息","en":"Flamebreath","resources":["liuli/field_support/composite/flame_weapon"]},
+  {"name":"雷暴","en":"Thunderstorm","resources":["liuli/field_support/composite/storm_weapon"]},
+  {"name":"撕裂者","en":"Ripper","resources":["liuli/field_support/composite/ripper_weapon"]},
+  {"name":"次式实验性制导火箭弹","en":"RX-4 Experimental Guided Launcher","resources":["liuli/field_support/rockets/type2_launcher","liuli/field_support/rockets/type2_missile"]},
+  {"name":"智能火箭筒","en":"RL-4 Smart Launcher","resources":["liuli/field_support/rockets/smart_launcher","liuli/field_support/rockets/smart_missile","liuli/field_support/rockets/focus_missile","liuli/field_support/rockets/airburst_missile","liuli/field_support/rockets/salvo_missile"]},
+  {"name":"数控火箭筒","en":"TV-2 Remote Launcher","resources":["liuli/field_support/rockets/tv_launcher"]},
+  {"name":"天穹","en":"SKY-6 Skyward","resources":["liuli/field_support/rockets/sky_launcher"]},
+  {"name":"智能清剿打击","en":"Smart Clearance Strike","resources":["liuli/field_support/rockets/smart_clearance","liuli/field_support/rockets/clearance_marker_barrage"]},
+  {"name":"AX/D-2 协同无人机系统","en":"AX/D-2 Cooperative Drones","resources":["liuli/field_support/rockets/axd2_system","liuli/field_support/rockets/axd2_device"]}
+]

@@ -5,6 +5,9 @@ description: 研究与制作 Helldivers 2 Lua MOD；使用 SageLibrary 离线查
 
 # Helldivers 2 Lua MOD 与字段搜索
 
+BFV在HellForge中不显示自制战备武器名称时，读[自定义来源与中文目录](references/BFV_CUSTOM_SOURCES.md)，
+区分64位字符串ID、原生dealer类型、Lua名称过滤和真实命中元数据；不要用当前手持武器猜击杀来源。
+
 ## 起点
 
 先确认用户要的是**游戏中的哪一个量**（如 C4 背包备弹 6，不是手持 1），以及目标版本/装备资源；不要按屏幕上的一个数字全内存搜索后直接改写。先运行仓库根目录 `python sagelib.py search <资源路径片段或hash>`；伤害和弹丸用 `damage:<id>`、`projectile:<id>`。SQL 索引来自用户自行提供的解码文件；若无索引，先按仓库 README 的 `build` 流程获得用户提供的数据，不向用户声称该工具自动解开游戏封装。
