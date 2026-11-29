@@ -19,6 +19,9 @@ SageLibrary 的 `evidence` 有明确边界：`historical_not_current` 仅供发�
 
 ## 可复用案例
 
+BFV击杀无声、MDL3依赖或F9设置适配时，读[BFV音频与设置](references/BFV_HELLFORGE_AUDIO.md)。
+本例证明名为hex的数据实际为Base64；需要实际调用解码/上传函数，不能用全成功桩证明音效可用。
+
 HellForge多倍刷怪在高难度仍增援稀少时，读[容量保护与增援节奏](references/HELLFORGE_SPAWN_GUARD.md)。
 已从日志确认旧保护可把原版预算和频率压至0.1倍；新放宽方案只做离线检查，不能宣称游戏内稳定。
 

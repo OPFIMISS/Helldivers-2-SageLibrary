@@ -89,6 +89,12 @@ Examples contain source and a glyph-generation algorithm, not game data, memory 
 
 The [HellForge stratagem skill](skills/helldivers2-hellforge-stratagem/SKILL.md) covers native registration, icons, localization and user-verified SEAF transport support, compound projectiles and Spear range changes for HellForge 0.4 / SDK16. The [persistent Lua HUD reference](skills/helldivers2-hellforge-stratagem/references/native-lua-hud.md) preserves the historical Optical 0.3.3 presentation script: a separate UI world, 3x5 pixel percentages and change-only updates at up to 10 Hz. The user confirmed the HUD on 2026-11-25; later cloak fixes are recorded below. Multiplayer and frame-time cost remain separately unverified. These references and scripts include no game assets or memory exports and do not change the query tool's read-only behavior.
 
+## Composite weapons and BFV audio
+
+The [belt-feed initialization reference](skills/helldivers2-hellforge-stratagem/references/composite-belt-weapons.md) records component-index exhaustion, actual backpack identity, deferred projectile references and independent readiness gates. The user confirmed Field Support 0.4.10 on 2026-11-29; this does not verify multiplayer or unrelated stratagems.
+
+The [BFV audio and F9 settings reference](skills/helldivers2-lua-mod/references/BFV_HELLFORGE_AUDIO.md) explains why Base64 data stored under a legacy hex field name prevented bank registration, and how to adapt Chef settings privately. All embedded BF1/BF5/BF6 cues passed the native decoder, format and upload checks; audible in-game playback remains unverified. No audio assets or game archives are included.
+
 ## Independent modules and cloak fixes
 
 The new [independent module skill](skills/helldivers2-hellforge-modules/SKILL.md) preserves the user-verified air-drop pickup transaction that installs an ability without occupying the native backpack slot, together with original source snapshots. On 2026-11-26 the user confirmed backpack coexistence and the final skinned-refraction fix. Exoskeletons, a multi-module registry and multiplayer remain extension directions, not completed features.

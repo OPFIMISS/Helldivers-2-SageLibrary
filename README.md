@@ -101,6 +101,12 @@ python sagelib.py search c4_charge_backpack --game-root "E:\SteamLibrary\steamap
 
 [HellForge 战略配备 Skill](skills/helldivers2-hellforge-stratagem/SKILL.md)收录0.4 / SDK16的原生战备注册、图标与简中文案，以及用户实测通过的SEAF运输机支援、复合弹道和飞矛距离修改经验。[常驻 Lua HUD](skills/helldivers2-hellforge-stratagem/references/native-lua-hud.md)保留光学迷彩0.3.3历史绘制脚本，包含独立UI世界、3x5像素百分比和10Hz变化更新；2026-11-25用户已确认HUD显示正常。后续迷彩修正见下一节，联机与帧率开销仍未单独验证。资料和脚本不包含游戏资源或运行时内存导出，也不改变本仓库查询工具的只读行为。
 
+## 复合兵装与BFV音频
+
+新增[弹链背包与初始化复盘](skills/helldivers2-hellforge-stratagem/references/composite-belt-weapons.md)，记录索引表已满、实际背包身份、异步资源与一次性初始化造成的连锁故障。2026-11-29用户确认战地支援0.4.10正常，联机与其他战备不据此扩大验收。
+
+[BFV音频与F9设置](skills/helldivers2-lua-mod/references/BFV_HELLFORGE_AUDIO.md)解释字段名为hex但内容实际为Base64导致音库注册失败，以及Chef语言和设置接口的私有适配。全部BF1/BF5/BF6素材通过原生解码、格式注册和上传检查；实际发声仍待用户确认，不上传音频素材或游戏档案。
+
 ## 独立模块与迷彩修正
 
 新增[独立模块 Skill](skills/helldivers2-hellforge-modules/SKILL.md)，保留空投拾取后安装、不占背包槽的原生事务与原创源码。2026-11-26用户确认迷彩模块能与其他背包共用，最终骨骼折射修正效果正常。外骨骼、多模块注册和联机的扩展建议与已实现功能分开记录，没有把单人迷彩原型当成完整装备框架。
