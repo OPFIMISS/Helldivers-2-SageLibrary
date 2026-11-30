@@ -97,7 +97,7 @@ The [BFV audio and F9 settings reference](skills/helldivers2-lua-mod/references/
 
 ## Independent modules and cloak fixes
 
-The new [independent module skill](skills/helldivers2-hellforge-modules/SKILL.md) preserves the user-verified air-drop pickup transaction that installs an ability without occupying the native backpack slot, together with original source snapshots. On 2026-11-26 the user confirmed backpack coexistence and the final skinned-refraction fix. Exoskeletons, a multi-module registry and multiplayer remain extension directions, not completed features.
+The [independent module skill](skills/helldivers2-hellforge-modules/SKILL.md) preserves the user-verified air-drop pickup transaction that installs an ability without occupying the native backpack slot, together with original source snapshots. On 2026-11-26 the user confirmed backpack coexistence and the final skinned-refraction fix. The 2026-11-30 update adds exoskeleton movement, slow resistance, reload integration and prefix-free short inputs. Version 0.6.3 passed compilation and focused offline checks only; gameplay and multiplayer are not validated.
 
 The [skinned-refraction reference](skills/helldivers2-hellforge-stratagem/references/skinned-refraction.md) records bind-pose silhouettes, static versus skinned vertex shaders, userdata material slots and reversible backpack visibility. The [HP HUD+ case](skills/helldivers2-lua-mod/references/HP_HUD_FIX.md) records the automatic classification and failed-cache fix. Snapshots contain no extracted game assets, SDK, compiled mods or memory exports.
 

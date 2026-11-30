@@ -111,7 +111,7 @@ python sagelib.py search c4_charge_backpack --game-root "E:\SteamLibrary\steamap
 
 ## 独立模块与迷彩修正
 
-新增[独立模块 Skill](skills/helldivers2-hellforge-modules/SKILL.md)，保留空投拾取后安装、不占背包槽的原生事务与原创源码。2026-11-26用户确认迷彩模块能与其他背包共用，最终骨骼折射修正效果正常。外骨骼、多模块注册和联机的扩展建议与已实现功能分开记录，没有把单人迷彩原型当成完整装备框架。
+新增[独立模块 Skill](skills/helldivers2-hellforge-modules/SKILL.md)，保留空投拾取后安装、不占背包槽的原生事务与原创源码。2026-11-26用户确认迷彩模块能与其他背包共用，最终骨骼折射修正效果正常。2026-11-30补充外骨骼移速、减速减免、通用装填与短指令前缀检查；0.6.3仅编译和定向离线检查通过，未实战。没有把单人模块当成已完成的联机装备框架。
 
 [角色折射记录](skills/helldivers2-hellforge-stratagem/references/skinned-refraction.md)解释固定十字姿态、错误的静态折射着色器、材质槽userdata和背包恢复问题；[HP HUD+记录](skills/helldivers2-lua-mod/references/HP_HUD_FIX.md)解释自动敌人分类及失败缓存。源码快照不含游戏资源、SDK、二进制成品或运行时内存导出。
 
