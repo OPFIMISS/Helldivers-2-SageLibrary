@@ -1,4 +1,4 @@
-#include "../../../mods/Field-Support-0.6/src/field_support.c"
+#include "../../../mods/Field-Support-0.7/src/field_support.c"
 #include <assert.h>
 
 static unsigned shots,forwarded;
@@ -36,7 +36,11 @@ int main(void)
         assert(fabsf(rocket_length(directions[i])-1)<.00001f);
     }
     assert(!ion_fire(NULL,0,999,NULL,0,0,0,0,0,0,0,0) && forwarded==1);
-    assert(ROCKET_BLAST_CAPACITY==441 && ion_values[ID_BURST3][0]==820);
+    assert(ROCKET_BLAST_CAPACITY==441 && ion_values[ID_BURST3][0]==960);
+    assert(ion_ap[ID_ATTACH]==4 && ion_ap[ID_BURST2]==5 && ion_ap[ID_BURST3]==5);
+    assert(ion_ap[ID_CORE]==5 && ion_ap[ID_CONVERGE]==5);
+    float invalid[16];memcpy(invalid,transform,sizeof(invalid));invalid[4]=NAN;
+    assert(ion_fire((void*)123,7,701,(const uint8_t*)invalid,42,.5f,100,1,2,3,4,1) && shots==7);
     puts("PASS: bounded merging, source isolation, seven real rays, unchanged ABI arguments and unrelated shots");
     return 0;
 }

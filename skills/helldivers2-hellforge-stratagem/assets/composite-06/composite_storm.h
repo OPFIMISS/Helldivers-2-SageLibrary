@@ -62,7 +62,7 @@ static void composite_storm_capture(void* system,const uint8_t* event,uint32_t s
     HfRef resource=0;
     const uint32_t unit=optical_entity_unit(HF_API(tech_mod),
         (uintptr_t)hf_global_EntityManager(tech_mod),target,&resource);
-    if (!unit || !composite_arc_enemy(resource)) return;
+    if (!unit || !composite_arc_enemy(resource) || !composite_arc_living(unit)) return;
     const ULONGLONG now=GetTickCount64();
     AcquireSRWLockExclusive(&composite_volley_lock);
     for (unsigned i=0;i<16;++i) {
@@ -104,7 +104,7 @@ static void composite_storm_returns(HfMod* mod,ULONGLONG now)
             CompositeArcHit* stored=&volley.hits[at];
             HfRef resource=0;
             if (optical_entity_unit(api,entities,stored->target,&resource)!=stored->unit ||
-                !composite_arc_enemy(resource) || !optical_unit_alive(stored->unit)) continue;
+                !composite_arc_enemy(resource) || !composite_arc_living(stored->unit)) continue;
             uint8_t copy[0x70];memcpy(copy,stored->event,sizeof(copy));
             composite_damage_next(volley.system,copy,volley.args[0],volley.args[1],volley.args[2],volley.args[3]);
         }
@@ -124,7 +124,8 @@ static bool composite_storm_emit(const float point[3],const float direction[3],u
     uint32_t owner,uint32_t seed,unsigned mode)
 {
     const uintptr_t manager=optical_ptr(HF_API(tech_mod),tech_game+0x346D5B0);
-    if (!manager || !composite_arc_create_next || mode>1) return false;
+    if (!manager || !composite_arc_create_next || mode>1 || !composite_arc_filter_ready) return false;
+    composite_arc_refresh(tech_mod);
     const uint32_t slot=composite_arc_create((void*)manager,point,direction,&composite_storm_arcs[mode],
         source,owner,composite_local_peer(),seed,1);
     return slot<256;

@@ -159,7 +159,7 @@ static void exo_bind(HfMod* mod,HfEvent event,void* user)
         !api->code_matches(exo_game+0xA079B0,"48 89 5C 24 08 48 89 6C 24 10 48 89 74 24 18 48 89 7C 24 20 41 56 48 83 EC 40") ||
         !api->code_matches(exo_game+0x11DA190,"4C 8B DC 55 53 49 8D 6B E8 48 81 EC 08 01 00 00") ||
         !api->code_matches(exo_game+0x9CCA30,"48 83 EC 08 3B 15 E6 71 AB 02 4C 8B 15 B7 A2 95 02") ||
-        !api->code_matches(exo_game+0x9CCAE0,"55 3B 15 38 71 AB 02 4C 8B 15 09 A2 95 02")) {
+        !api->code_matches(exo_game+0x9CCAE0,"40 55 3B 15 38 71 AB 02 4C 8B 15 09 A2 95 02")) {
         api->log(mod,"Exoskeleton disabled: native movement/reload/slow signatures mismatch");return;
     }
     if (api->hook_ex(mod,exo_game+0x508DB0,(void*)exo_movement,(void**)&exo_movement_next,0) ||

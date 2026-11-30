@@ -4,6 +4,14 @@
 
 ## 一、结论
 
+### 0.7 补充
+
+当前安装目录已改为`mods/Field-Support-0.7`、版本0.7.0，仍是0.4/SDK16，下面0.6.x段落保留历史增量。迁移0.5时要一并保留离子活跃索引和80项Lua快照，不退回逐项扫描2048槽的实现。日珥二、三级爆破与潮汐核心已改5穿，雷暴常态210射速、2.2%积热。
+
+外骨骼无法呼叫的根因是`0x9CCAE0`签名漏掉开头`40`，0.7修正为`40 55`，不移除校验。雷暴新增私有原生电弧候选过滤，中段钩子位于`0x13B57D0`、`0x13B5FC4`、`0x13B7263`；保留全部易失GPR、XMM0至5和flags，迁移时与0.5电弧改动核对。不能仅复制钩子地址或沿用旧表容量推断兼容。过滤缓存4096项、200ms，生命值实时读，原始射线保留地形碰撞。0.7仅编译与定向离线检查通过。
+
+“珥、汐”问号已确定来自原生简中预生成字表缺字，非UTF-8注册错误。0.7新增`09caa46bc556e38f.patch_0`和GPU资源，对常规/粗体font各补两字，原有字形不重绘。迁移必须检查目标构建的font记录、字体源和纹理尺寸；若已收录则不叠加补丁，若改变则用目标游戏本机字体重新生成，不能盲拷旧图集。补字工具为`development/Field-Support-0.4/research/build-ion-font-glyphs.py`，字体及图集不上传Git。
+
 ### 快速迁移顺序
 
 本轮按2026-11-30的实际启用清单补全逐包处理建议，包含原生、Lua、GUI、模型和声音包。目标仍固定在`a4898611`，没有执行升级，也没有把下表的迁移建议当成0.5实测结果。
@@ -17,7 +25,7 @@
 | 5 | 迁移所有数据包并恢复各包子选项。 | GUI、音效、模型资源冲突按资源逐项解决，不随意交换整个包的顺序。 |
 | 6 | 只做一次有目标的任务验收。 | 核对各分类、模块、背包供能、主武器、TV镜头、AC130、血条、击杀声音、额外选装和刷怪面板。 |
 
-0.6.4的离子主武器另增加2个武器实体、7种伤害、3种弹丸和4条爆炸；不新增战备和弹链组件251/252。日珥的延迟爆破、潮汐的六条原生环列弹道及Lua光环都要迁移，不能只保留配装库的武器条目。主包共享爆炸表现在为441项，437至440属于离子主武器，打击者也已识别441；0.5应全部换成正式注册返回的编号。详见本轮`mods/Field-Support-0.6/ion-primaries-2026-11-30.md`。
+0.6.4的离子主武器另增加2个武器实体、7种伤害、3种弹丸和4条爆炸；不新增战备和弹链组件251/252。日珥的延迟爆破、潮汐的六条原生环列弹道及Lua光环都要迁移，不能只保留配装库的武器条目。主包共享爆炸表现在为441项，437至440属于离子主武器，打击者也已识别441；0.5应全部换成正式注册返回的编号。历史实现见`mods/Field-Support-0.7/ion-primaries-2026-11-30.md`，当前数值见同包`revision-0.7.md`。
 
 0.6.3新增外骨骼模块，迁移时核对`0x508DB0`移动解析、`0xA079B0`通用stat10、`0x11DA190`护甲重算、`0x9CCA30/0x9CCAE0`减速乘除及设置的共享钩子。保留GetStat入口对r8/xmm2等寄存器的保护、线程内原始统计读取和减速raw/effective成对恢复；自制火箭筒计时器单独乘装填倍率。短指令校验的246行上界必须随0.5实际容量更新。外骨骼与补给默认四键指令为DRUD、DUDL；本次仅0.4编译和离线检查，未迁移或启动0.5。
 
@@ -43,7 +51,7 @@
 | 当前正式使用的框架 | `0.4.0-beta`，提交 `d8a8b46`，引擎 `0.1.47`，SDK16。 | 是现有 MOD 的实际开发基线；加载器另有我们的容量补丁。 |
 | 本地另一套 Nightly | `0.5.0-nightly.20261121`，提交 `43e9b36`，引擎 `0.1.48`，SDK20。 | 是较早预览版，不能替代公开发布版作为最终目标。 |
 | 上游公开发布版 | `v0.5.0-beta`，提交 `a4898611d4ef7efe32e7bfa3eb555831720b253f`，SDK20。 | 本报告固定参照此提交，不参照之后可能继续变化的 `main`。 |
-| 我们的战备包 | `mods/Field-Support-0.6`，MOD 版本 `0.6.4`。 | **仍是 HellForge 0.4 / SDK16 MOD**，文件夹改名不表示已经适配框架 0.5。 |
+| 我们的战备包 | `mods/Field-Support-0.7`，MOD 版本 `0.7.0`。 | **仍是 HellForge 0.4 / SDK16 MOD**，文件夹改名不表示已经适配框架 0.5。 |
 
 公开发布版发布时间为 **2026-11-25 06:13:58 UTC**。名称仍带 beta，不应称为已脱离测试阶段的稳定正式版。本报告中的“0.5”均指上述公开 beta。[S1、L1-L3]
 
@@ -108,7 +116,7 @@
 
 | MOD | 源文件 | 迁移处理 |
 | --- | --- | --- |
-| 先进智能科技战备 | `mods/Field-Support-0.6/src/field_support.c` | 改为支持目标 SDK，接入新的爆炸、电弧注册。 |
+| 先进智能科技战备 | `mods/Field-Support-0.7/src/field_support.c` | 改为支持目标 SDK，接入新的爆炸、电弧注册。 |
 | 光学迷彩独立模块 | `mods/Optical-Module-0.4/src/optical_module.c` | 移除只许 SDK16 的编译门槛，保留实际能力检查。 |
 | 打击者 | `development/Striker-work/src/striker.c` | 与主包一起迁移爆炸注册，不再编入 SDK16 扩表实现。 |
 | 飞矛远距索敌 | `development/Spear-Range-0.4/src/spear_range.c` | 处理编译门槛，保留现有传感器字段修改。 |
@@ -180,7 +188,7 @@ SDK19 的原生菜单可作为以后减少输入拦截的方案，但第一轮�
 
 | 原生包或数据规则 | 迁移处理 |
 | --- | --- |
-| 先进智能科技战备0.6.4 | 优先改爆炸/电弧注册、441项旧表、组件251及额外配装编号；保留全部现有武器与模块，离子武器不占战备格。 |
+| 先进智能科技战备0.7.0 | 优先改爆炸/电弧注册、441项旧表、组件251及额外配装编号；保留全部现有武器与模块、候选过滤缓存和缺字补丁，离子武器不占战备格。 |
 | 打击者0.3.2及本轮兼容更新 | 与主包同步撤销旧爆炸表；不要漏掉直射火箭、4/36、0.3秒装填和BFV名称。 |
 | 光学迷彩模块稳定型0.1.2 | 核对拾取事务、独立状态、材质恢复、HUD条件和原生统计钩子；图标资源可直接保留。 |
 | 飞矛远距索敌0.1.0 | 重编并核对传感器600米修改，去掉SDK16硬性编译限制。 |
@@ -284,7 +292,7 @@ BFV来源目录由`custom_sources.json`生成C和Lua两端，64位资源ID以字
 - **L2**：`D:\HellForge\HellForge-Nightly\app\app-build.json`、`app\engine.json`、`app\sdk\hellforge_mod.h` 及该安装的 `hellforge-install.json`。
 - **L3**：主包、独立模块、打击者、飞矛、BFV、Vix 和编辑器的 `hellforge-mod.json`。
 - **L4**：`development/HellForge04-Capacity` 及本机 Skill 的 `references/hellforge04-capacity.md`，记录 0.4 容量补丁边界。
-- **L5**：`mods/Field-Support-0.6/src`，重点为 `field_support.c`、`rocket_blast.h`、`composite_arc.h`、`composite_weapons.h`、`composite_storm.h`、`composite_new.h`、`feedback_source.h`、`extra_stratagems.h`、`advanced_pickup.h`、`optical_effect.h`、`optical_hud.h`、`rocket_native.h`、`rocket_special.h`；并参考同包 `README.md`。
+- **L5**：`mods/Field-Support-0.7/src`，重点为 `field_support.c`、`rocket_blast.h`、`composite_arc.h`、`composite_arc_targets.h`、`composite_weapons.h`、`composite_storm.h`、`composite_new.h`、`feedback_source.h`、`extra_stratagems.h`、`advanced_pickup.h`、`optical_effect.h`、`optical_hud.h`、`rocket_native.h`、`rocket_special.h`；并参考同包 `README.md`。
 - **L6**：`development/Striker-work/src/striker.c`、`src/compat/sdk16_explosion.h`。
 - **L7**：`mods/Optical-Module-0.4/src/optical_module.c`、`development/Spear-Range-0.4/src/spear_range.c`。
 - **L8**：`mods/Enemy-Spawn-Multiplier-Panel-v22/EnemySpawnMultiplier-HellForge.lua` 及 `HellForge修复说明.md`。可读 Lua 与实际资源封包是两个交付位置，未来适配时必须同步。

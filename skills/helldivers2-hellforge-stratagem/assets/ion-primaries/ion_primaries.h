@@ -4,8 +4,8 @@
 enum { ION_PROMINENCE,ION_TIDE,ION_WAVE,ION_ROUNDS=3 };
 enum { ID_ATTACH,ID_BURST1,ID_BURST2,ID_BURST3,ID_CORE,ID_WAVE,ID_CONVERGE,ION_DAMAGES };
 static const char* ion_names[]={ION_PREFIX"prominence",ION_PREFIX"tide"};
-static const int ion_values[][2]={{140,100},{220,220},{500,500},{820,820},{240,200},{90,90},{320,320}};
-static const unsigned ion_ap[]={3,3,4,4,4,3,4};
+static const int ion_values[][2]={{160,120},{260,260},{600,600},{960,960},{360,300},{100,100},{420,420}};
+static const unsigned ion_ap[]={4,4,5,5,5,3,5};
 static const float ion_fuse=.70f,ion_velocity[]={95,65,65};
 static HfRef ion_weapons[2];
 static uint32_t ion_damage[ION_DAMAGES],ion_rounds[ION_ROUNDS];
@@ -23,6 +23,15 @@ typedef struct IonFlight {
 } IonFlight;
 static IonMark ion_marks[64];
 static IonFlight ion_flights[2048];
+static uint16_t ion_slots[256];
+static unsigned ion_slot_count;
+typedef struct IonFx {
+    uint32_t serial,kind,stacks;
+    float point[3],age,direction[3];
+} IonFx;
+static IonFx ion_fx[80];
+static unsigned ion_fx_count;
+static bool ion_in_mission;
 static SRWLOCK ion_lock=SRWLOCK_INIT;
 static bool (*ion_realize_next)(void*,const uint8_t*,const uint8_t*,uint32_t*);
 static void (*ion_contact_next)(void*,uint32_t,const float*,const float*,bool);
@@ -50,7 +59,12 @@ static bool ion_realize(void* system,const uint8_t* request,const uint8_t* auxil
     *result=rocket_realize_next(system,request,auxiliary);
     if (*result<2048) {
         AcquireSRWLockExclusive(&ion_lock);
-        f.serial=++ion_serial;ion_flights[*result]=f;
+        bool tracked=false;
+        for (unsigned i=0;i<ion_slot_count;++i) if (ion_slots[i]==*result) {tracked=true;break;}
+        if (tracked || ion_slot_count<256) {
+            if (!tracked) ion_slots[ion_slot_count++]=(uint16_t)*result;
+            f.serial=++ion_serial;ion_flights[*result]=f;
+        }
         ReleaseSRWLockExclusive(&ion_lock);
     }
     return true;
@@ -59,6 +73,7 @@ static bool ion_realize(void* system,const uint8_t* request,const uint8_t* auxil
 /* Called under ion_lock. Merge only one shooter's nearby impacts. */
 static void ion_mark(const float point[3],uint32_t source,uint32_t owner,uint32_t target,uint32_t unit,uint64_t peer)
 {
+    if (!source || !point || !isfinite(point[0]) || !isfinite(point[1]) || !isfinite(point[2])) return;
     unsigned at=64;
     for (unsigned i=0;i<64;++i) {
         IonMark* m=&ion_marks[i];
@@ -130,6 +145,7 @@ static bool ion_fire(void* manager,uint32_t index,uint32_t type,const uint8_t* t
     if (type!=ion_rounds[1]) return ion_fire_next &&
         ion_fire_next(manager,index,type,transform,owner,a6,seed,a8,a9,a10,a11,a12);
     if (!ion_ready || !transform) return true;
+    for (unsigned j=0;j<16;++j) if (!isfinite(((const float*)transform)[j])) return true;
     rocket_pellet_next(manager,index,type,transform,owner,a6,seed,a8,a9,a10,a11,a12);
     const float* basis=(const float*)transform;
     float forward[3]={basis[4],basis[5],basis[6]},right[3]={basis[0],basis[1],basis[2]};
@@ -155,23 +171,36 @@ static void ion_tick(HfMod* mod,float dt,void* user)
     (void)user;const HfApi* api=HF_API(mod);
     if (!isfinite(dt) || dt<0 || dt>1) return;
     const bool mission=api->game_state(mod)==HF_STATE_MISSION;
+    if (!mission && !ion_in_mission) return;
+    ion_in_mission=mission;
     HfSession session={.role=HF_SESSION_JOINER};api->session(mod,&session);
+    const bool authority=session.role==HF_SESSION_SOLO || session.role==HF_SESSION_HOST;
     const uintptr_t system=(uintptr_t)hf_global_ProjectileSystem(mod);
     const uintptr_t entities=(uintptr_t)hf_global_EntityManager(mod);
     IonMark due[16];unsigned count=0;
+    const uintptr_t queue=(uintptr_t)hf_global_ExplosionQueue(mod);
+    const HfFn_RequestExplosion request=hf_fn_RequestExplosion(mod);
+    uint32_t queued=256;
+    if (authority && queue && request) api->read(queue+0x20,&queued,4);
+    const unsigned budget=!authority?16:ion_ready && queued<240?(240-queued<16?240-queued:16):0;
     const ULONGLONG now=GetTickCount64();
     AcquireSRWLockExclusive(&ion_lock);
-    if (!mission) {memset(ion_marks,0,sizeof(ion_marks));memset(ion_flights,0,sizeof(ion_flights));}
+    ion_fx_count=0;
+    if (!mission) {
+        memset(ion_marks,0,sizeof(ion_marks));memset(ion_flights,0,sizeof(ion_flights));ion_slot_count=0;
+    }
     else {
-        for (unsigned i=0;i<2048;++i) {
+        for (unsigned at=0;at<ion_slot_count;) {
+            const unsigned i=ion_slots[at];
             IonFlight* f=&ion_flights[i];
-            if (!f->serial) continue;
             uint32_t type=0;uint16_t flags=0;
-            if (!system || f->expires<now || api->read(system+0xE5040+i*4,&type,4) || type!=f->type ||
-                api->read(system+0x203C+i*2,&flags,2) || !(flags&2)) {f->serial=0;continue;}
+            if (!f->serial || !system || f->expires<now || api->read(system+0xE5040+i*4,&type,4) || type!=f->type ||
+                api->read(system+0x203C+i*2,&flags,2) || !(flags&2)) {
+                f->serial=0;ion_slots[at]=ion_slots[--ion_slot_count];continue;
+            }
             // Use native current position, not a visual ray advanced through walls.
             if (api->read(system+12352+i*112,f->point,12)) f->serial=0;
-            f->age+=dt;
+            f->age+=dt;++at;
         }
         for (unsigned i=0;i<64;++i) {
             IonMark* m=&ion_marks[i];if (!m->serial) continue;
@@ -182,18 +211,27 @@ static void ion_tick(HfMod* mod,float dt,void* user)
                 else m->target=0;
             }
             m->remaining-=dt;
-            if (m->remaining<=0 && count<16) {due[count++]=*m;*m=(IonMark){0};}
+            if (m->remaining<=0 && count<budget) {due[count++]=*m;*m=(IonMark){0};continue;}
+            IonFx* fx=&ion_fx[ion_fx_count++];
+            *fx=(IonFx){.serial=m->serial,.kind=1,.stacks=m->stacks,.age=ion_fuse-m->remaining,.direction={0,0,1}};
+            memcpy(fx->point,m->point,12);
+        }
+        unsigned visible=0;
+        for (unsigned at=0;at<ion_slot_count && visible<16;++at) {
+            IonFlight* f=&ion_flights[ion_slots[at]];
+            if (!f->serial || f->type!=ion_rounds[1]) continue;
+            IonFx* fx=&ion_fx[ion_fx_count++];
+            *fx=(IonFx){.serial=f->serial,.kind=2,.stacks=1,.age=f->age};
+            memcpy(fx->point,f->point,12);memcpy(fx->direction,f->direction,12);++visible;
         }
     }
     ReleaseSRWLockExclusive(&ion_lock);
     // Only the authority materialises delayed explosions; peers render marks.
-    if (!count || !ion_ready || session.role==HF_SESSION_JOINER) return;
-    const uintptr_t queue=(uintptr_t)hf_global_ExplosionQueue(mod);
-    const HfFn_RequestExplosion request=hf_fn_RequestExplosion(mod);
+    if (!count || !ion_ready || !authority) return;
     for (unsigned i=0;queue && request && i<count;++i) {
         uint32_t n=256;if (api->read(queue+0x20,&n,4) || n>=240) break;
         IonMark* m=&due[i];
-        tech_feedback(mod,ion_names[0],4,ion_values[ID_BURST1+m->stacks-1][0],m->point,1.8f);
+        tech_feedback(mod,ion_names[0],4,ion_values[ID_BURST1+m->stacks-1][0],m->point,1.8f+.3f*(m->stacks-1));
         request((void*)queue,m->point,437+m->stacks-1,m->source,m->owner,
             m->peer?m->peer:composite_local_peer(),0,0,1,0,0,0,0,0,0);
     }
@@ -226,7 +264,7 @@ static void ion_rows(HfMod* mod,HfEvent event,void* user)
         p->impact_explosion=i==1?440:0;p->expiry_explosion=0;
     }
     ion_ready=true;
-    api->log(mod,"Ion primaries ready: Prominence140 + delayed220/500/820; Tide240 +320, annulus6x90; explosions437..440");
+    api->log(mod,"Ion 0.7 ready: Prominence160 AP4 + delayed260/600/960 AP4/5/5; Tide360+420 AP5, annulus6x100; cached FX80");
 }
 
 static bool ion_install(HfMod* mod)
@@ -246,7 +284,7 @@ static bool ion_install(HfMod* mod)
             .flight_effect=api->resource_hash(i?ION_PREFIX"cyan_trail":ION_PREFIX"amber_trail")};
         ion_rounds[i]=api->add_projectile(mod,&p);if (!ion_rounds[i]) return false;
     }
-    static const char* titles[]={"日珥","潮汐"};
+    static const char* titles[]={"日珥离子投射器","潮汐离子冲击炮"};
     static const char* descriptions[]={
         "将高温离子团投射至目标表面。离子团在短暂膨胀后爆破，连续命中可叠合至三级。请勿近距离欣赏恒星表面活动。",
         "以环列磁场约束低速离子弹束，穿透轻型敌群，并以核心爆破压制重甲目标。潮起之处，自由寸土不让。"};

@@ -75,10 +75,9 @@ static bool composite_new_install(HfMod* mod,uint32_t heading)
         weapon_fields[i][n++]=(HfSet){HF_FIELD(ProjectileWeapon,infinite_ammo),HF_U8(1)};
         weapon_fields[i][n++]=(HfSet){HF_FIELD(WeaponData,horizontal_spread),HF_F32(i?400:0)};
         weapon_fields[i][n++]=(HfSet){HF_FIELD(WeaponData,vertical_spread),HF_F32(i?400:0)};
-        /* A 50ms carrier cadence permits both 250ms and 300ms fire gates.
-         * The actual Storm rates remain 240/200 RPM, not the carrier's 1200. */
+        /* A 70Hz carrier services the 286/300ms gates; it is not the shot rate. */
         if (!i) for (unsigned slot=0;slot<3;++slot)
-            weapon_fields[i][n++]=(HfSet){HF_FIELD_AT(ProjectileWeapon,fire_rate,slot),HF_F32(1200)};
+            weapon_fields[i][n++]=(HfSet){HF_FIELD_AT(ProjectileWeapon,fire_rate,slot),HF_F32(4200)};
         else weapon_fields[i][n++]=(HfSet){HF_FIELD(ProjectileWeapon,fire_single_audio_event),HF_U32(0x3B1A92BE)};
         weapons[i]=(HfEntityDef){.size=sizeof(HfEntityDef),.name=names[i],
             .base=HF_ENTITY_GL28_BELTFED_GRENADE_LAUNCHER,.own_all=1,.set=weapon_fields[i],
