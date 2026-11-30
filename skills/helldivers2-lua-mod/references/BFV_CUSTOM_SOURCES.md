@@ -4,9 +4,9 @@
 
 ## 双端目录
 
-`src/custom_sources.json`维护11族稳定资源名和中文标签，生成C的`bfv_custom_names[]`及Lua十进制字符串、带/不带`0x`的十六进制别名。Lua数字不能精确表示64位资源ID，全程传字符串。显示更名不改稳定ID，例如旧`thunder_*`显示“激电”，新`storm_*`显示“雷暴”。
+`src/custom_sources.json`维护13族稳定资源名和中文标签，生成C的`bfv_custom_names[]`及Lua十进制字符串、带/不带`0x`的十六进制别名。Lua数字不能精确表示64位资源ID，全程传字符串。显示更名不改稳定ID，例如旧`thunder_*`显示“激电”，新`storm_*`显示“雷暴”。日珥包括`ions/prominence`和`ions/plasma`，潮汐包括`ions/tide`、`ions/core`和`ions/wave`。
 
-只添加原生目录仍会被Lua中文`localize_source`过滤；只加Lua文本又无法识别原生资源。两处从同一目录生成，并更新点阵字库。当前991字形；可读Lua与实际加载的`data/9ba626afa44a3aa3.patch_0`同时重建，不能只改松散脚本。
+只添加原生目录仍会被Lua中文`localize_source`过滤；只加Lua文本又无法识别原生资源。两处从同一目录生成，并更新点阵字库。当前995字形；可读Lua与实际加载的`data/9ba626afa44a3aa3.patch_0`同时重建，不能只改松散脚本。
 
 ## 归属要来自实际事件
 
@@ -19,6 +19,8 @@ DamageEvent的dealer是网络实体ID，先转实体；KillEvent的dealer已经�
 部分代码以潜兵本身作为生成源，原生dealer不足以还原战备。BFV提供可选`liuli_bfv_note_source(resource,peer,kind,amount,point,radius)`，主包只在私有射弹真正接触或真实爆炸请求时通知，不在按键时猜测命中。
 
 通知只作元数据，不修改伤害或击杀。目录仅接受已注册自制来源；128项有界缓存、300ms有效。无人机实弹限定kind0、伤害80、0.35米容差并单次消费；清剿/无人机爆炸限定kind4、2.25米容差且可对应多人。peer、伤害、位置不符就拒绝；不同自制来源重叠无法区分时保留未知。
+
+日珥在实际延迟爆炸请求前通知来源，kind4、伤害220/500/820，并携带最初射击者和最后有效附着坐标；不能把引信期间换出的武器作为来源。潮汐核心和六条环列弹道分别保留真实资源身份。本轮目录、字库与DLL已重建，游戏内显示尚未验证。
 
 桥通过`GetModuleHandleW/GetProcAddress`发现BFV导出，缺失时每秒重试；卸载/重载后不保留失效地址。BFV关闭时不能影响武器玩法。目录和桥不依赖固定爆炸编号，迁移SDK正式注册后仍可使用。
 

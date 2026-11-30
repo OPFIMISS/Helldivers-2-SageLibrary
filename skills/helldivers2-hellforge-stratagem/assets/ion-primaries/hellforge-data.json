@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "patches": [
+    {
+      "archives": ["007e093ca718ca1a"],
+      "resources": [
+        { "icon": "art/optical.png", "name": "liuli/field_support/icons/optical", "prepare": "raw" },
+        { "icon": "art/seaf.png", "name": "liuli/field_support/icons/seaf", "prepare": "raw" },
+        { "icon": "art/light_supply.png", "name": "liuli/field_support/icons/light_supply", "prepare": "raw" },
+        { "icon": "art/exoskeleton.png", "name": "liuli/field_support/icons/exoskeleton", "prepare": "raw" },
+        { "icon": "art/thunder.png", "name": "liuli/field_support/icons/thunder", "prepare": "raw" },
+        { "icon": "art/storm.png", "name": "liuli/field_support/icons/storm", "prepare": "raw" },
+        { "icon": "art/ripper.png", "name": "liuli/field_support/icons/ripper", "prepare": "raw" },
+        { "icon": "art/flame.png", "name": "liuli/field_support/icons/flame", "prepare": "raw" },
+        { "icon": "art/type2.png", "name": "liuli/field_support/icons/type2", "prepare": "raw" },
+        { "icon": "art/smart.png", "name": "liuli/field_support/icons/smart", "prepare": "raw" },
+        { "icon": "art/tv.png", "name": "liuli/field_support/icons/tv", "prepare": "raw" },
+        { "icon": "art/sky.png", "name": "liuli/field_support/icons/sky", "prepare": "raw" },
+        { "icon": "art/clearance.png", "name": "liuli/field_support/icons/clearance", "prepare": "raw" },
+        { "icon": "art/reserve.png", "name": "liuli/field_support/icons/reserve", "prepare": "raw" },
+        { "icon": "art/axd2.png", "name": "liuli/field_support/icons/axd2", "prepare": "raw" }
+      ]
+    },
+    {
+      "archives": ["c51f160470b34ae3", "007e093ca718ca1a"],
+      "resources": [
+        {"type":"particles","copy":"0xAA3E9927A36A96FB","name":"liuli/field_support/ions/amber_bolt"},
+        {"type":"particles","copy":"0xAA3E9927A36A96FB","name":"liuli/field_support/ions/cyan_bolt","curves":{"preset":"warm-to-blue","keys":3}},
+        {"type":"particles","copy":"0xB75BDEC789DA8C55","name":"liuli/field_support/ions/amber_trail"},
+        {"type":"particles","copy":"0xB75BDEC789DA8C55","name":"liuli/field_support/ions/cyan_trail","curves":{"preset":"warm-to-blue"},"replace":[{"from":"0xB9A309411C65B8B9","to":"liuli/field_support/ions/cyan_material"}]},
+        {"type":"material","copy":"0xB9A309411C65B8B9","name":"liuli/field_support/ions/cyan_material","colours":{"0xB4138578":[0.0,0.65,1.0],"0x5086EEA5":[0.1,0.8,1.0],"0x13C347CA":[0.0,0.25,0.55]}},
+        {"type":"material","include":["0xB9A309411C65B8B9","0x6D07A67B2581FE8A","0xCFD27911514144FA","0xFD0D889A12575A88","0xAAE6D28D0F5FBC03","0x47FCA629906E36EA","0xD8D4A1533B16ABB7","0xDED20067E81BFC4F","0x8CFF9D11BDF20744","0x00DD040EC2EBA9AF","0xCBBF07642B8FAD38","0x2EC37E118E381C79","0xB2418A431E23F7EB","0xDF5009D6E27405F1"]},
+        {"type":"texture","include":["0x7911006319B80D9C","0x76BF00E58C18BFFA","0x82722BB2346E0ADA","0xE50821F14A4DF1FC","0x9C5191FB9EEA4BF7","0xF48B19C0A6BA9889","0x9663CB9F725507F4","0x147F4F3D488EDE72","0xE127474C8344280D","0x260CFA47ABDA1313"]}
+      ]
+    }
+  ]
+}

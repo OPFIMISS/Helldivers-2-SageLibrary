@@ -1,4 +1,6 @@
 [
+  {"name":"日珥","en":"Prominence","resources":["liuli/field_support/ions/prominence","liuli/field_support/ions/plasma"]},
+  {"name":"潮汐","en":"Tide","resources":["liuli/field_support/ions/tide","liuli/field_support/ions/core","liuli/field_support/ions/wave"]},
   {"name":"打击者","en":"Striker","resources":["liuli/striker/revolver"]},
   {"name":"激电","en":"Jidian","resources":["liuli/field_support/composite/thunder_weapon"]},
   {"name":"炎息","en":"Flamebreath","resources":["liuli/field_support/composite/flame_weapon"]},

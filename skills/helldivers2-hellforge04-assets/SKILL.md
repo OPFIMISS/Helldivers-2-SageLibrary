@@ -55,3 +55,8 @@ UnitWriter与ResourceArchive生成旧版原生档案补丁，而运行DLL仍用�
 复用前先读Program.cs；当前只实现打击者和迷彩背包两个入口，不是通用任意装备导入器。
 它的构建参数为游戏data目录、MOD目录、striker或optical。成品另存交付目录，
 连同源码、原创几何、使用说明和实测范围一起提供。无需重复全盘哈希或反复回归。
+
+2026-11-30新增的离子主武器使用另一工具`research/package-probe`的`ion-assets`入口，
+克隆焦土unit/physics并重写身份引用，未重建枪体几何。原版图标提取入口是`icon-reference`，
+提取结果只作本机参考，不上传Git。独立粒子、图标和部署防覆盖经验见相邻战略配备Skill的
+`references/ion-primaries-and-icons.md`；此工具与上述model-builder入口不可混用。
