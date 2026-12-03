@@ -5,6 +5,10 @@ description: 为 HellForge 0.4 / SDK 16 制作原创武器和背包的资源补�
 
 # HellForge 0.4 原创模型
 
+奇点黑洞的独立渲染宿主、白金吸积盘、折射着色器及离线预览见
+[黑洞素材与构建代码](../helldivers2-hellforge-stratagem/assets/singularity/README.md)。
+资源生成工具使用 Nightly Core，运行端仍为0.4/SDK16；不要把两者混成框架升级。
+
 本流程的离线输出已在游戏构建25480438上成功编码。2026-11-25用户确认
 打击者0.3.0正常；2026-11-26随后确认迷彩模块可与普通背包共用，最终骨骼折射修正正常，
 HUD也已通过用户实测。独立安装路径见相邻的helldivers2-hellforge-modules Skill，
