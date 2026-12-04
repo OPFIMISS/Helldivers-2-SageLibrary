@@ -5,6 +5,8 @@ description: 研究与制作 Helldivers 2 Lua MOD；使用 SageLibrary 离线查
 
 # Helldivers 2 Lua MOD 与字段搜索
 
+迁移 MDL3 / Data Hub 依赖 MOD 到 BSL 或 HellForge 时，先读 [MDL 到 HellForge 迁移](references/MDL_TO_HELLFORGE.md)。区分公共数据契约、原生读取宿主和游戏绘图层；不要套用官服安装流程。包含像素 HUD 空日志、界面世界误选，以及 19 项随身战备恢复时的 16 项临时表越界证据；离线检查不能冒充实机修复。
+
 BFV在HellForge中不显示自制战备武器名称时，读[自定义来源与中文目录](references/BFV_CUSTOM_SOURCES.md)，
 区分64位字符串ID、原生dealer类型、Lua名称过滤和真实命中元数据；不要用当前手持武器猜击杀来源。
 
