@@ -26,6 +26,7 @@
 | 问题或目标 | 资料 |
 | --- | --- |
 | SEAF 支援、直射火箭、飞矛距离与已实测路径 | [0.4 实现记录](helldivers2-hellforge-stratagem/references/hellforge04-verified.md) |
+| GMod/COD13 武器下载、转换、骨架与军械库预览 | [模型转换流程与原创工具](helldivers2-hellforge04-assets/references/gmod-cod-weapon-conversion.md) |
 | 飞矛式目标点、部位锁定、持续跟踪与火箭 HUD | [原生锁定](helldivers2-hellforge-stratagem/references/native-spear-rockets.md) |
 | 电视弹镜头接管、输入释放与高低速 | [摄像头生命周期](helldivers2-hellforge-stratagem/references/tv-missile-camera.md) |
 | AC130 变成电磁打击、接管失败或倒计时重复 | [炮艇生命周期](helldivers2-hellforge-stratagem/references/ac130-lifecycle.md) |

@@ -5,6 +5,10 @@ description: 为 HellForge 0.4 / SDK 16 制作原创武器和背包的资源补�
 
 # HellForge 0.4 原创模型
 
+GMod 工坊的 COD13 武器下载、GMA/MDL/VVD/VTX 转换、原生枪口与骨架绑定，
+以及军械库模型缺失和后加载占位覆盖的处理见
+[GMod 武器转换](references/gmod-cod-weapon-conversion.md)。原创转换脚本随专题提供，商业模型不上传。
+
 奇点黑洞的独立渲染宿主、白金吸积盘、折射着色器及离线预览见
 [黑洞素材与构建代码](../helldivers2-hellforge-stratagem/assets/singularity/README.md)。
 资源生成工具使用 Nightly Core，运行端仍为0.4/SDK16；不要把两者混成框架升级。
