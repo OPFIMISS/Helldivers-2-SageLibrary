@@ -17,6 +17,8 @@ description: 为《绝地潜兵 2》HellForge 私服制作、研究或排查像 
 
 ## 判断故障位置
 
+先按症状查仓库 `code_library.py diagnose` 与[注册失败分层](references/registration-failures.md)，不要把所有0次、原版载荷或缺项都当作战备总容量不足。玩法/HUD拆分及错误传播边界见[故障隔离](references/failure-isolation.md)。
+
 制作奇点黑洞、白金吸积盘、屏幕空间折射与坍缩效果时，读
 [黑洞素材与特效](assets/singularity/README.md)。附原创 HLSL、DXBC、资源构建代码、
 运行片段和离线动态预览；不含游戏原版资源。0.8.6玩法调整只通过编译和离线检查。

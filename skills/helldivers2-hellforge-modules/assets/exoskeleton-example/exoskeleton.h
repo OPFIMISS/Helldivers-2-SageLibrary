@@ -1,3 +1,5 @@
+/* Historical snapshot: slow accumulator rewriting is superseded.
+ * See references/exoskeleton.md and slow-product.h before reusing. */
 #pragma once
 
 static HfMod* exo_mod;

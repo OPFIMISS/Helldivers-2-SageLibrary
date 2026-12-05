@@ -1,0 +1,13 @@
+Subject: build 25480438: recognize SH-51 component 194's two-slot index
+Baseline: HellForge d8a8b46 plus this directory's 0.4 capacity patches.
+License: GPL-3.0; upstream additional permission and notices remain applicable.
+Evidence: game+50449F/504521 mask with 1; +5044DB/504569 stop after 2 probes.
+This adds recognition, not table growth. A third entity must still be refused.
+
+--- a/native/mod-loader/registry.c
++++ b/native/mod-loader/registry.c
+@@ -136,1 +136,3 @@
+-    {291, 8}, {293, 4}, {300, 36}, {301, 16}, {308, 4}, {313, 10}, {314, 12}, {317, 6}, {320, 20}, {323, 20}};
++    {291, 8}, {293, 4}, {300, 36}, {301, 16}, {308, 4}, {313, 10}, {314, 12}, {317, 6}, {320, 20}, {323, 20},
++    /* SH-51: reviewed two-slot lookup; no table growth. */
++    {194, 2}};

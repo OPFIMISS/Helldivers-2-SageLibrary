@@ -1,0 +1,699 @@
+{
+  "schema": 1,
+  "topics": [
+    {
+      "id": "mdl-bsl",
+      "title": "MDL 迁移到 BSL / HellForge",
+      "aliases": [
+        "MDL3",
+        "HD2Data",
+        "Data Hub",
+        "像素HUD",
+        "BSL设置",
+        "MDL迁移"
+      ],
+      "paths": [
+        "skills/helldivers2-lua-mod/references/MDL_TO_HELLFORGE.md",
+        "skills/helldivers2-lua-mod/assets/mdl-hellforge/pixel_adapter.lua"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "BSL",
+        "bridge"
+      ],
+      "status": "offline-checked",
+      "notes": "私有桥案例；不提供完整 Data Hub，像素 HUD 本轮显示未实测。",
+      "symptoms": [
+        "ds2_hud: loaded",
+        "Frame driver ready",
+        "HUD不显示",
+        "HD2Data"
+      ],
+      "checks": [
+        "先确认脚本发现与唯一帧驱动，再检查数据契约、UI 世界、真实绘图输出。",
+        "不安装官服宿主来伪造依赖；不覆盖公共 MDL3/HD2Data。"
+      ]
+    },
+    {
+      "id": "loadout-restore",
+      "title": "额外战备恢复越界",
+      "aliases": [
+        "地狱火",
+        "地震探查",
+        "任务战备消失",
+        "19项",
+        "16项",
+        "额外战备",
+        "落地崩溃"
+      ],
+      "paths": [
+        "skills/helldivers2-lua-mod/assets/mdl-hellforge/loadout_restore.h",
+        "skills/helldivers2-lua-mod/references/MDL_TO_HELLFORGE.md",
+        "skills/helldivers2-hellforge-stratagem/references/hellforge04-capacity.md"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native"
+      ],
+      "status": "mixed-evidence",
+      "notes": "恢复边界补丁只在指定调用点离线检查；HUD扩容与恢复临时表是独立限制。",
+      "symptoms": [
+        "0x11E83AB",
+        "0x13620A0",
+        "0x11E82D0",
+        "任务战备",
+        "落地崩溃"
+      ],
+      "checks": [
+        "查实际列表与临时表容量，不把总注册容量当作持有、恢复、HUD容量。",
+        "滚动闪烁不能靠提高刷新频率解决；输入期间必须稳定。"
+      ]
+    },
+    {
+      "id": "capacity",
+      "title": "注册容量与分类回退",
+      "aliases": [
+        "扩容",
+        "战备上限",
+        "武器注册",
+        "伤害类型",
+        "弹丸",
+        "251",
+        "252",
+        "分类消失"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/hellforge04-capacity.md",
+        "skills/helldivers2-hellforge-stratagem/assets/hellforge04-capacity/loader-capacity-v2.1.patch",
+        "skills/helldivers2-hellforge-stratagem/references/registration-failures.md"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native"
+      ],
+      "status": "mixed-evidence",
+      "notes": "0.4 专用补丁；逐项读取最新日志，历史占用不代表当前余量。",
+      "symptoms": [
+        "table is full",
+        "too many definitions",
+        "not registered",
+        "分类",
+        "0次"
+      ],
+      "checks": [
+        "分别核对战备、实体/武器、伤害、弹丸与每个依赖组件的小表。",
+        "检查注册最终结果、延迟字段应用和分类缓存，不能只看 add 返回编号。"
+      ]
+    },
+    {
+      "id": "defense",
+      "title": "定向护盾零次数与组件194",
+      "aliases": [
+        "定向护盾",
+        "SH-51",
+        "独立护盾",
+        "组件194",
+        "own_all",
+        "签名",
+        "REX"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-modules/references/directional-shield.md",
+        "skills/helldivers2-hellforge-stratagem/references/registration-failures.md",
+        "skills/helldivers2-hellforge-stratagem/assets/hellforge04-capacity/shield-component194.patch"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native"
+      ],
+      "status": "offline-checked",
+      "notes": "2026-12-05 补齐加载器组件194两槽识别并部署，用户尚未复测。",
+      "symptoms": [
+        "Defense module: native signatures refused",
+        "component 194 of the base is not understood",
+        "Directional shield data: REFUSED",
+        "定向护盾",
+        "使用次数 0"
+      ],
+      "checks": [
+        "分别检查原生接口就绪、实体注册、私有记录与使用门槛。",
+        "own_all=0 仍需共享组件的索引槽；本轮补齐194的已确认两槽布局。"
+      ]
+    },
+    {
+      "id": "exoskeleton",
+      "title": "外骨骼减速、移速与装填",
+      "aliases": [
+        "外骨骼",
+        "毒气减速",
+        "速度乘积",
+        "换弹",
+        "体力",
+        "减速减免"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-modules/references/exoskeleton.md",
+        "skills/helldivers2-hellforge-modules/assets/exoskeleton-example/exoskeleton.h",
+        "skills/helldivers2-hellforge-modules/assets/exoskeleton-example/slow-product.h"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native"
+      ],
+      "status": "mixed-evidence",
+      "notes": "旧完整样例保留为历史；当前推荐只读最终乘积，尚未获本轮游戏确认。",
+      "symptoms": [
+        "被减速",
+        "越走越慢",
+        "Exoskeleton disabled",
+        "外骨骼"
+      ],
+      "checks": [
+        "保留护甲通道3和原生增益；不再反复写状态减速累积值。",
+        "装填速度提高25%对应耗时除以1.25；检查自制计时器是否重复应用。"
+      ]
+    },
+    {
+      "id": "module-lifecycle",
+      "title": "模块拾取、生命期与背包共存",
+      "aliases": [
+        "不占背包",
+        "模块安装",
+        "拾取",
+        "原生回收",
+        "独立模块"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-modules/references/installation.md",
+        "skills/helldivers2-hellforge-modules/assets/module-example/src/module_pickup.h",
+        "skills/helldivers2-hellforge-modules/assets/module-example/src/module_state.h"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native"
+      ],
+      "status": "user-verified",
+      "notes": "历史光学迷彩模块安装及背包共存已获用户确认；不外推到新模块。",
+      "symptoms": [
+        "背包冲突",
+        "无法拾取",
+        "模块"
+      ],
+      "checks": [
+        "按私有装置身份拦截，延迟回收成功后提交能力。",
+        "角色死亡、换体、退出任务必须清理；普通背包切换不清模块。"
+      ]
+    },
+    {
+      "id": "cloak-render",
+      "title": "光学迷彩骨骼折射与恢复",
+      "aliases": [
+        "十字架",
+        "T-pose",
+        "骨骼",
+        "光学迷彩",
+        "首轮卡顿",
+        "透明",
+        "永久隐藏"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/skinned-refraction.md",
+        "skills/helldivers2-hellforge-modules/references/movement-energy.md",
+        "skills/helldivers2-hellforge-stratagem/assets/optical_view.lua"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native",
+        "BSL"
+      ],
+      "status": "mixed-evidence",
+      "notes": "历史骨骼修复用户确认；最新渐变和预热方案需按文档分别判断。",
+      "symptoms": [
+        "十字",
+        "背包永久隐藏",
+        "不隐身",
+        "首轮卡顿"
+      ],
+      "checks": [
+        "复用原始蒙皮与实例绑定，不生成未蒙皮的额外人体。",
+        "预热不应销毁原有显示，也不以隐藏腰带代替全身折射。"
+      ]
+    },
+    {
+      "id": "hud",
+      "title": "原生Lua HUD、像素字体与隔离",
+      "aliases": [
+        "常驻HUD",
+        "像素字体",
+        "UI世界",
+        "NarrowHUD",
+        "血量旁",
+        "保护执行"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/native-lua-hud.md",
+        "skills/helldivers2-lua-mod/assets/mdl-hellforge/pixel_adapter.lua",
+        "skills/helldivers2-hellforge-stratagem/references/failure-isolation.md"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "BSL",
+        "bridge"
+      ],
+      "status": "mixed-evidence",
+      "notes": "迷彩历史 HUD 用户确认；MDL像素适配与新隔离改动未获本轮确认。",
+      "symptoms": [
+        "HUD不显示",
+        "pcall",
+        "loadstring",
+        "GUI"
+      ],
+      "checks": [
+        "游戏世界与UI世界分开，世界变化后重建句柄。",
+        "每个Lua模块独立编译和保护执行，不让一个脚本语法错误阻止其他入口。"
+      ]
+    },
+    {
+      "id": "native-modes",
+      "title": "原生模式菜单与射速共存",
+      "aliases": [
+        "长按R",
+        "射速调节",
+        "模式切换",
+        "菜单",
+        "F7"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/native-modes-08-pitfalls.md"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native"
+      ],
+      "status": "mixed-evidence",
+      "notes": "历史故障与后续修正合存，不能把旧菜单编号照搬。",
+      "symptoms": [
+        "射速不见",
+        "无法切换",
+        "启动崩溃"
+      ],
+      "checks": [
+        "保留原有射速条目；模式行不覆盖射速功能2。",
+        "注册、实体就绪与菜单字段写入是不同阶段。"
+      ]
+    },
+    {
+      "id": "spear",
+      "title": "飞矛锁定、部位和持续跟踪",
+      "aliases": [
+        "Spear",
+        "锁定框",
+        "弱点",
+        "持续跟踪",
+        "直射",
+        "蟑龙",
+        "炮艇"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/native-spear-rockets.md"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native",
+        "bridge"
+      ],
+      "status": "mixed-evidence",
+      "notes": "主要锁定及HUD历史用户确认，部分空爆和音效增量未实测。",
+      "symptoms": [
+        "锁不住",
+        "不跟踪",
+        "打空",
+        "武器初始化"
+      ],
+      "checks": [
+        "使用原生候选与骨骼目标点；获取、保持、切换目标分别检查。",
+        "弹体发射后跟踪不是准心激光指引。"
+      ]
+    },
+    {
+      "id": "tv-camera",
+      "title": "数控火箭摄像头接管",
+      "aliases": [
+        "电视弹",
+        "TV弹",
+        "数控火箭筒",
+        "摄像头",
+        "Shift"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/tv-missile-camera.md"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native",
+        "BSL"
+      ],
+      "status": "mixed-evidence",
+      "notes": "镜头主链历史用户确认；增量行为以文内记录为准。",
+      "symptoms": [
+        "进入视角",
+        "未响应",
+        "镜头覆盖"
+      ],
+      "checks": [
+        "管理摄像头所有权、输入交还和弹体消失后的退出。",
+        "不要把游戏主线程阻塞在等待摄像头的循环里。"
+      ]
+    },
+    {
+      "id": "composite",
+      "title": "复合兵装初始化、射流与枪口",
+      "aliases": [
+        "雷暴",
+        "炎息",
+        "撕裂者",
+        "弹链",
+        "专属背包",
+        "资源加载",
+        "射流无伤害",
+        "枪口"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/composite-belt-weapons.md",
+        "skills/helldivers2-hellforge-stratagem/references/composite-06-arcs-and-flak.md",
+        "skills/helldivers2-hellforge-stratagem/references/registration-failures.md"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native"
+      ],
+      "status": "mixed-evidence",
+      "notes": "背包初始化历史用户确认；最近恢复原生射流伤害尚未用户确认。",
+      "symptoms": [
+        "未穿戴专属背包",
+        "武器资源加载",
+        "射流无法造成伤害",
+        "从左上角"
+      ],
+      "checks": [
+        "核对实际私有背包身份、组件251/252、资源驻留与延迟字段。",
+        "原生射流清零后补充链路失败会造成零伤害；同时开启要排查重复伤害。"
+      ]
+    },
+    {
+      "id": "bfv",
+      "title": "BFV音频、设置和击杀归属",
+      "aliases": [
+        "战地击杀",
+        "击杀声音",
+        "武器名称",
+        "F9",
+        "中文设置",
+        "Base64"
+      ],
+      "paths": [
+        "skills/helldivers2-lua-mod/references/BFV_HELLFORGE_AUDIO.md",
+        "skills/helldivers2-lua-mod/references/BFV_CUSTOM_SOURCES.md",
+        "skills/helldivers2-lua-mod/assets/bfv-custom-sources/custom_sources.json"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "BSL",
+        "bridge"
+      ],
+      "status": "mixed-evidence",
+      "notes": "保留真实来源契约；不按当前手持武器推断击杀来源。",
+      "symptoms": [
+        "没有击杀声音",
+        "不显示武器名称",
+        "音效"
+      ],
+      "checks": [
+        "区分音库注册、解码、上传和播放是否实际发生。",
+        "64位ID跨Lua用字符串，设置标签翻译不改配置键。"
+      ]
+    },
+    {
+      "id": "hp-hud",
+      "title": "HP HUD+攻击自动显示",
+      "aliases": [
+        "HP HUD+",
+        "Q标记",
+        "攻击不显示",
+        "生命条"
+      ],
+      "paths": [
+        "skills/helldivers2-lua-mod/references/HP_HUD_FIX.md"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "BSL",
+        "bridge"
+      ],
+      "status": "user-verified",
+      "notes": "2026-11-26 用户确认；根因是分类读取及失败缓存，不是已证实NarrowHUD抢事件。",
+      "symptoms": [
+        "标记才显示",
+        "攻击不显示血量"
+      ],
+      "checks": [
+        "不要永久缓存任务早期的分类失败。",
+        "核对实体表和真实数据内存边界。"
+      ]
+    },
+    {
+      "id": "models",
+      "title": "GMod/COD武器转换与军械库预览",
+      "aliases": [
+        "GMOD",
+        "COD13",
+        "SteamCMD",
+        "模型",
+        "军械库",
+        "骨架",
+        "挂点"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge04-assets/references/gmod-cod-weapon-conversion.md",
+        "skills/helldivers2-hellforge04-assets/scripts/cod-models.py",
+        "skills/helldivers2-hellforge04-assets/assets/cod-model-builder/CodWeaponAssets.cs"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "assets"
+      ],
+      "status": "mixed-evidence",
+      "notes": "工具与流程可复用；第三方模型授权另行核对，不包含商业素材。",
+      "symptoms": [
+        "模型不显示",
+        "军械库",
+        "变形"
+      ],
+      "checks": [
+        "保持供体挂点、骨架、动画和必要碰撞。",
+        "角色手持显示正常不代表军械库预览路径已经绑定。"
+      ]
+    },
+    {
+      "id": "migration05",
+      "title": "HellForge0.5固定目标迁移",
+      "aliases": [
+        "0.5迁移",
+        "SDK20",
+        "升级",
+        "全部MOD",
+        "MDL迁移",
+        "BSL"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/hellforge05-migration.md"
+      ],
+      "framework": [
+        "0.4",
+        "0.5"
+      ],
+      "sdk": [
+        16,
+        20
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native",
+        "BSL",
+        "bridge",
+        "assets"
+      ],
+      "status": "migration-plan",
+      "notes": "固定a4898611的0.5评估；未安装升级，未进行0.5实测。",
+      "symptoms": [
+        "升级0.5",
+        "SDK16",
+        "SDK20"
+      ],
+      "checks": [
+        "不得把MOD0.8版本误认框架0.8。",
+        "先移除0.4专用加载器/私有扩表路径，再按SDK正式接口迁移并保留回退。"
+      ]
+    },
+    {
+      "id": "fault-isolation",
+      "title": "玩法与HUD故障隔离",
+      "aliases": [
+        "模块化",
+        "故障隔离",
+        "单DLL",
+        "独立就绪",
+        "pcall"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/failure-isolation.md"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native",
+        "BSL"
+      ],
+      "status": "offline-checked",
+      "notes": "拆分和保护执行只做离线检查；原生访问异常仍可崩溃整个游戏。",
+      "symptoms": [
+        "全部失效",
+        "脚本报错",
+        "连带失效"
+      ],
+      "checks": [
+        "按真实依赖维护各功能就绪状态，失败一个不能提前跳过所有后续注册。",
+        "目录拆分不等于进程崩溃隔离。"
+      ]
+    }
+  ]
+}

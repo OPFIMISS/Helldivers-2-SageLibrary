@@ -9,6 +9,7 @@
 | 要做的事 | 入口 |
 | --- | --- |
 | 按问题找代码、案例或迁移记录 | [Skill 分类索引](skills/README.md) |
+| 按症状检索、过滤环境、读取代码片段 | [CLI 与 MCP 代码查询](docs/code-search.md) |
 | 新增战备、武器、锁定、镜头和 HUD | [战略配备 Skill](skills/helldivers2-hellforge-stratagem/SKILL.md) |
 | 不占背包槽的迷彩、外骨骼等模块 | [装备模块 Skill](skills/helldivers2-hellforge-modules/SKILL.md) |
 | BSL Lua、MDL 迁移和 HUD 兼容 | [Lua MOD Skill](skills/helldivers2-lua-mod/SKILL.md) |
@@ -17,7 +18,7 @@
 
 ## 使用边界
 
-查找资料可直接从索引进入对应文档，无需安装查询工具。`sagelib.py` 和 `mcp_server.py` 继续保留，用于已有解码数据的只读检索；HellForge SDK 与运行接口是开发时的另一条路径，两者不互相替代。
+查找资料可直接从索引进入对应文档，也可用 `python code_library.py search "MDL迁移"` 检索。MCP提供代码查询、片段读取和故障候选；原有 `search_fields` 与 `sagelib.py` 保留，查询用户已有的解码数据，不与HellForge运行接口互相替代。
 
 案例中的游戏构建、接口、验证状态以各文档为准。仓库不附带游戏原版资源、内存转储或完整商业模型。
 

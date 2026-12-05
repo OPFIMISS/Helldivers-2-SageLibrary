@@ -12,6 +12,8 @@ BFV在HellForge中不显示自制战备武器名称时，读[自定义来源与�
 
 ## 起点
 
+按功能或错误找现成代码时，先运行仓库根目录 `python code_library.py search "关键词" --framework 0.4`，或 `python code_library.py diagnose "错误原文"`；再按结果中的路径和符号取所需片段。工具说明见仓库 `docs/code-search.md`。查已解码的游戏字段才使用下述 `sagelib.py`，不为普通Lua迁移重新建立字段库。
+
 先确认用户要的是**游戏中的哪一个量**（如 C4 背包备弹 6，不是手持 1），以及目标版本/装备资源；不要按屏幕上的一个数字全内存搜索后直接改写。先运行仓库根目录 `python sagelib.py search <资源路径片段或hash>`；伤害和弹丸用 `damage:<id>`、`projectile:<id>`。SQL 索引来自用户自行提供的解码文件；若无索引，先按仓库 README 的 `build` 流程获得用户提供的数据，不向用户声称该工具自动解开游戏封装。
 
 SageLibrary 的 `evidence` 有明确边界：`historical_not_current` 仅供发现，`matching_build_export_not_live` 表示用户声明运行时导出且游戏可执行文件和 DLL 的 SHA 与索引记录一致，不是实时读数；`stale_game_build` / `unverified_current_install` 不能用于当前版偏移或改值。即使版本一致，也要核对目标 hash、自 ID、表头/整表哈希、原值与同表正对照。当前版未解码时做一次定向**只读**导出；不要假定旧版 RVA 不变。字段位置不能证明玩法含义，unknown schema 不猜测。

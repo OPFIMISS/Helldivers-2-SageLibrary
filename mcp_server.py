@@ -2,7 +2,9 @@
 
 import json
 import os
+import sqlite3
 
+from code_library import search_code as code_search, get_code as code_get, diagnose as code_diagnose
 from sagelib import DEFAULT_DB, query
 
 
@@ -27,6 +29,41 @@ def main():
         except (OSError, ValueError) as error:
             result = {"error": str(error)}
         return json.dumps(result, ensure_ascii=False)
+
+    def library_call(function, **kwargs):
+        try:
+            result = function(**kwargs)
+        except (OSError, ValueError, sqlite3.Error) as error:
+            result = {"error": str(error)}
+        return json.dumps(result, ensure_ascii=False)
+
+    @server.tool()
+    def search_code(query_text: str, limit: int = 8, framework: str = "",
+                    runtime: str = "", status: str = "") -> str:
+        """Find HellForge/BSL code and cases, filtered by framework/runtime/evidence.
+
+        Returns repository paths, anchors, excerpts and dependencies/verification notes.
+        Framework is e.g. 0.4 or 0.5, not the weapon pack's version.
+        """
+        return library_call(code_search, query_text=query_text, limit=limit,
+                            framework=framework, runtime=runtime, status=status)
+
+    @server.tool()
+    def get_code(path: str, anchor: str = "", before: int = 8, after: int = 60) -> str:
+        """Read a bounded source excerpt by repository path and symbol/heading text.
+
+        Also returns related implementation paths and verification/dependency notes.
+        It cannot read game files or paths outside the repository's skills/docs.
+        """
+        return library_call(code_get, path=path, anchor=anchor, before=before, after=after)
+
+    @server.tool()
+    def diagnose(symptom: str, limit: int = 5, framework: str = "") -> str:
+        """Match symptoms/log fragments to known causes and focused next checks.
+
+        Suggestions are evidence candidates, not proof of the current failure's cause.
+        """
+        return library_call(code_diagnose, symptom=symptom, limit=limit, framework=framework)
 
     server.run(transport="stdio")
 

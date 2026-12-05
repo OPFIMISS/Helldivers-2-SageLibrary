@@ -2,6 +2,8 @@
 
 先按任务选入口，再读所需专题，不需要通读所有 Skill。文档中的历史成功、离线检查和本轮未实测改动分别看待。
 
+按中文问题、错误原文或函数符号检索，使用[代码与故障查询](../docs/code-search.md)。支持按框架、运行层和验证状态过滤，返回所需片段与相关源码，不必先翻整份文档。
+
 ## 开发入口
 
 | 任务 | Skill |
@@ -19,6 +21,8 @@
 | MDL 到 BSL/HellForge；Data Hub、像素 HUD 和落地恢复越界 | [迁移记录](helldivers2-lua-mod/references/MDL_TO_HELLFORGE.md) · [桥接与保护源码](helldivers2-lua-mod/assets/mdl-hellforge/) |
 | HellForge 0.5 与其他 MOD 的迁移评估 | [0.5 迁移清单](helldivers2-hellforge-stratagem/references/hellforge05-migration.md) |
 | 原生注册、载荷、行为和构建 | [实现与注册](helldivers2-hellforge-stratagem/references/implementation.md) |
+| 零次数、共享组件未知、小表满与延迟字段失败 | [注册失败分层](helldivers2-hellforge-stratagem/references/registration-failures.md) |
+| gameplay/HUD/settings拆分与局部失败边界 | [故障隔离](helldivers2-hellforge-stratagem/references/failure-isolation.md) |
 | 资源哈希、弹丸、伤害、普通与耐久伤害 | [武器字段](helldivers2-lua-mod/references/WEAPON_FIELDS.md) |
 
 ## 武器、导弹与投送
@@ -44,6 +48,7 @@
 | 模块共存、附件与联机边界 | [模块扩展](helldivers2-hellforge-modules/references/extensions.md) |
 | 迷彩消耗和恢复随移动速度变化 | [速度与能量](helldivers2-hellforge-modules/references/movement-energy.md) |
 | 外骨骼移速、减速减免和通用装填加速 | [外骨骼原生倍率](helldivers2-hellforge-modules/references/exoskeleton.md) |
+| 定向护盾0次、签名与组件194共享索引拒绝 | [护盾拒绝链](helldivers2-hellforge-modules/references/directional-shield.md) |
 | 隐身多出十字人形、材质错误、背包永久隐藏 | [骨骼折射与恢复](helldivers2-hellforge-stratagem/references/skinned-refraction.md) |
 | 常驻 HUD、独立 UI 世界和像素数字 | [Lua HUD](helldivers2-hellforge-stratagem/references/native-lua-hud.md) |
 | 汉字变问号、字体字表缺字 | [原生字体](helldivers2-hellforge-stratagem/references/native-font-glyphs.md) |
