@@ -30,6 +30,7 @@ description: 为《绝地潜兵 2》HellForge 私服制作、研究或排查像 
 新增离子主武器、附着延迟爆破、真实环列弹道或重绘筒子图标时，读
 [离子主武器与图标](references/ion-primaries-and-icons.md)。0.7仍针对框架0.4；
 只完成编译和定向离线检查，附着、贯穿、粒子观感及联机尚待游戏内验证。
+急冻减速、冻结、原生状态实例与速度还原，读[寒霜控制](references/frost-control.md)，其中保留用户实测结论和原创实现快照。
 中文原文正确但个别汉字显示问号时，读[原生界面缺字](references/native-font-glyphs.md)，
 区分UTF-8、原始字体和预生成font字表，不靠改名掩盖缺字。
 

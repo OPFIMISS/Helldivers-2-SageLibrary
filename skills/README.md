@@ -38,6 +38,7 @@
 | 电弧回流、尸体/植物过滤、霰弹扣弹 | [电弧与弹丸回调](helldivers2-hellforge-stratagem/references/composite-06-arcs-and-flak.md) |
 | 长按 R 模式菜单、射速调节共存、启动排障 | [原生模式菜单](helldivers2-hellforge-stratagem/references/native-modes-08-pitfalls.md) |
 | 日珥附着爆破、离子主武器与图标 | [离子武器](helldivers2-hellforge-stratagem/references/ion-primaries-and-icons.md) |
+| 寒霜减速、冻结与状态实例；黑洞引力队列与生命周期 | [寒霜控制](helldivers2-hellforge-stratagem/references/frost-control.md) · [引力审计](helldivers2-hellforge-stratagem/references/gravity-lifecycle.md) |
 | 奇点、吸积盘、折射、坍缩和离线预览 | [黑洞特效与素材](helldivers2-hellforge-stratagem/assets/singularity/README.md) |
 
 ## 模块、外观与 HUD

@@ -5,6 +5,88 @@ using HellForge.Core.GameData;
 
 static class CodWeaponAssets
 {
+    public static void RepairPreviews(GameDataReader game,string destination)
+    {
+        var donors=new Dictionary<ulong,byte[]>();
+        foreach(var spec in Specs) {
+            var key=new ResourceKey(ResourceTypes.Unit,spec.Donor);
+            donors[ResourceTypes.Hash(spec.Name)]=game.Read(game.Find([key])[key]).Main;
+        }
+        foreach(var path in Directory.GetFiles(Path.Combine(destination,"data"),"*.patch_*")) {
+            if(!Path.GetExtension(path).StartsWith(".patch_")) continue;
+            var gpu=path+".gpu_resources";var stream=path+".stream";
+            var archive=ResourceArchive.Read(File.ReadAllBytes(path),File.Exists(gpu)?File.ReadAllBytes(gpu):[],
+                File.Exists(stream)?File.ReadAllBytes(stream):[]);
+            int changed=0;
+            foreach(var key in archive.Keys.Where(k=>k.Type==ResourceTypes.Unit &&
+                (donors.ContainsKey(k.Name) || k.Name==ResourceTypes.Hash("liuli/striker/revolver"))).ToArray()) {
+                var p=archive[key];var b=p.Main.ToArray();
+                if(donors.TryGetValue(key.Name,out var donor)) PreservePreviewLayout(b,donor);
+                archive[key]=new(b,p.Gpu,p.Stream);changed++;
+                // Preview worlds can open before a weapon's gameplay package. A private
+                // unit must bring its skeleton and animation state machine with it.
+                foreach(var dependency in new[]{new ResourceKey(ResourceTypes.Bones,BitConverter.ToUInt64(b,8)),
+                    new ResourceKey(ResourceTypes.StateMachine,BitConverter.ToUInt64(b,0x20))}) {
+                    if(dependency.Name==0 || archive.ContainsKey(dependency)) continue;
+                    var found=game.Find([dependency]);
+                    if(!found.TryGetValue(dependency,out var location))
+                        throw new InvalidDataException($"Missing preview dependency {dependency}");
+                    archive[dependency]=game.Read(location);
+                }
+            }
+            if(changed==0) continue;
+            // A material's parent can carry default textures not repeated by the child.
+            var visited=new HashSet<ResourceKey>();
+            void MaterialDependencies(ResourceKey key) {
+                if(key.Name==0 || !visited.Add(key)) return;
+                if(!archive.TryGetValue(key,out var p)) {
+                    var found=game.Find([key]);
+                    if(!found.TryGetValue(key,out var location)) throw new InvalidDataException($"Missing material dependency {key}");
+                    p=game.Read(location);archive[key]=p;
+                }
+                if(key.Type!=ResourceTypes.Material) return;
+                MaterialDependencies(new(ResourceTypes.Material,BitConverter.ToUInt64(p.Main,0x18)));
+                int count=checked((int)U32(p.Main,0x40));
+                if(count<0 || 0x88L+12L*count>p.Main.Length) throw new InvalidDataException("Invalid material texture table");
+                for(int i=0;i<count;i++) MaterialDependencies(new(ResourceTypes.Texture,BitConverter.ToUInt64(p.Main,0x88+count*4+i*8)));
+            }
+            foreach(var key in archive.Keys.Where(k=>k.Type==ResourceTypes.Material).ToArray()) MaterialDependencies(key);
+            var result=ResourceArchive.Write(archive);
+            File.WriteAllBytes(path,result.Archive);File.WriteAllBytes(gpu,result.Gpu);File.WriteAllBytes(stream,result.Stream);
+            Console.WriteLine($"Preview layout: {Path.GetFileName(path)}, {changed} private units");
+        }
+    }
+
+    static void PreservePreviewLayout(byte[] b,byte[] donor)
+    {
+        // Native customization keeps donor mesh ordinals and the donor LOD group identity.
+        // Reorder only the tables; GPU geometry and skeleton-map indices remain unchanged.
+        int table=(int)U32(b,0x64),count=(int)U32(b,table);
+        int native=(int)U32(donor,0x64),nativeCount=(int)U32(donor,native);
+        var rank=Enumerable.Range(0,nativeCount).ToDictionary(i=>U32(donor,native+4+nativeCount*4+i*4),i=>i);
+        var order=Enumerable.Range(0,count).OrderBy(i=>rank.GetValueOrDefault(U32(b,table+4+count*4+i*4),nativeCount+i)).ToArray();
+        var offsets=Enumerable.Range(0,count).Select(i=>U32(b,table+4+i*4)).ToArray();
+        var names=Enumerable.Range(0,count).Select(i=>U32(b,table+4+count*4+i*4)).ToArray();
+        var remap=new int[count];
+        for(int i=0;i<count;i++) {
+            remap[order[i]]=i;
+            BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(table+4+i*4),offsets[order[i]]);
+            BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(table+4+count*4+i*4),names[order[i]]);
+        }
+        int groups=(int)U32(b,0x30),nativeGroups=(int)U32(donor,0x30);
+        if(U32(b,groups)!=1 || U32(donor,nativeGroups)!=1) throw new InvalidDataException("Expected one native LOD group");
+        int group=groups+(int)U32(b,groups+4),nativeGroup=nativeGroups+(int)U32(donor,nativeGroups+4);
+        BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(group+4),U32(donor,nativeGroup+4));
+        int levels=(int)U32(b,group+16);
+        for(int level=0;level<levels;level++) {
+            int row=group+(int)U32(b,group+20+level*4),n=(int)U32(b,row+8);
+            for(int j=0;j<n;j++) {
+                int at=row+12+j*4,old=(int)U32(b,at);
+                if(old>=count) throw new InvalidDataException("LOD mesh index outside unit");
+                BinaryPrimitives.WriteUInt32LittleEndian(b.AsSpan(at),(uint)remap[old]);
+            }
+        }
+    }
     record Spec(string Source,string Name,ulong Donor);
     static readonly Spec[] Specs=[
         new("rprevo","liuli/field_support/ions/prominence",0xEEA5E3CEF1E12C14),
@@ -36,6 +118,8 @@ static class CodWeaponAssets
             var rest=AnimationSet.UnitJoints(original);
             int js=(int)U32(original,0x34);
             ulong bones=BitConverter.ToUInt64(original,8),machine=BitConverter.ToUInt64(original,0x20);
+            resources.TryAdd(new(ResourceTypes.Bones,bones),Read(ResourceTypes.Bones,bones));
+            if(machine!=0) resources.TryAdd(new(ResourceTypes.StateMachine,machine),Read(ResourceTypes.StateMachine,machine));
             var named=AnimationSet.Named(original,Read(ResourceTypes.Bones,bones).Main);
             var joints=rest.Select((j,i)=>new UnitWriter.Joint(named[i].Name??$"original_joint_{i}",
                 BitConverter.ToUInt16(original,js+16+128*rest.Count+4*i+2),j.Position,j.Rotation,j.Scale)).ToArray();
@@ -135,6 +219,7 @@ static class CodWeaponAssets
             var built=UnitWriter.Write(new(joints,meshes,materials,UnitWriter.WeaponLodSizes,bones,machine));
             int newJs=(int)U32(built.Main,0x34);
             original.AsSpan(js,16+rest.Count*136).CopyTo(built.Main.AsSpan(newJs,16+rest.Count*136));
+            PreservePreviewLayout(built.Main,original);
             ulong unit=ResourceTypes.Hash(spec.Name);
             resources[new(ResourceTypes.Unit,unit)]=new(built.Main,built.Gpu,[]);
             var physics=Read(ResourceTypes.Physics,spec.Donor);var pm=physics.Main.ToArray();

@@ -1,4 +1,5 @@
 #pragma once
+/* gameplay module. */
 #include <float.h>
 
 #define SG_PREFIX "liuli/field_support/singularity/"
@@ -11,10 +12,13 @@ static const int singularity_base_damage[3][2]={{110,85},{18,12},{300,240}};
 static bool singularity_ready;
 typedef struct SingularityOrb {
     uint32_t serial,source,owner,slot,type;
+    uint64_t creditor;
     unsigned charged,hit_count;
+    unsigned pull_cursor;
+    float travel;
     uint32_t hit_units[48];
-    float point[3],previous[3],velocity[3],age,stop_age,pulse,radius,stay,work;
-    bool stopped;
+    float point[3],previous[3],velocity[3],age,stop_age,pulse,radius,stay;
+    bool stopped,grenade,expanded;
 } SingularityOrb;
 typedef struct SingularityTarget {uint32_t entity,unit,index;HfRef resource;unsigned rank;float point[3];} SingularityTarget;
 static SingularityOrb singularity_orbs[SG_ORBS];
@@ -30,6 +34,42 @@ static bool (*singularity_realize_next)(void*,const uint8_t*,const uint8_t*,uint
 static bool (*singularity_contact_next)(void*,uint32_t,const float*,const float*,bool);
 static HfFn_SetVelocity singularity_set_velocity;
 static float singularity_asset_clock;
+static unsigned (*singularity_extra_centers)(float centers[][3],unsigned capacity);
+typedef struct GravityMove { SingularityTarget target;float velocity[3],step,limit;ULONGLONG stamp; } GravityMove;
+static GravityMove gravity_moves[96];
+static unsigned gravity_move_count;
+static SRWLOCK gravity_move_lock=SRWLOCK_INIT;
+
+static bool singularity_point_valid(const float point[3])
+{
+    for (unsigned j=0;j<3;++j) if (!isfinite(point[j]) || fabsf(point[j])>2000000) return false;
+    return true;
+}
+
+static void gravity_move_bounded(const SingularityTarget* target,const float velocity[3],float step,float limit)
+{
+    if (!target || !velocity || !target->unit || !target->entity || target->rank>=2 ||
+        !isfinite(step) || step<=0 || !isfinite(limit) || limit<=0) return;
+    for (unsigned j=0;j<3;++j) if (!isfinite(velocity[j]) || fabsf(velocity[j])>1000) return;
+    AcquireSRWLockExclusive(&gravity_move_lock);
+    unsigned at=gravity_move_count;
+    for (unsigned i=0;i<gravity_move_count;++i) if (gravity_moves[i].target.unit==target->unit) {at=i;break;}
+    if (at<96) {
+        const bool pending=at<gravity_move_count;
+        if (at==gravity_move_count) ++gravity_move_count;
+        const float accumulated=pending && gravity_moves[at].target.entity==target->entity &&
+            gravity_moves[at].target.resource==target->resource && gravity_moves[at].target.index==target->index &&
+            GetTickCount64()-gravity_moves[at].stamp<100?gravity_moves[at].step:0;
+        gravity_moves[at]=(GravityMove){.target=*target,.step=fminf(accumulated+step,.1f),.limit=limit,.stamp=GetTickCount64()};
+        memcpy(gravity_moves[at].velocity,velocity,12);
+    }
+    ReleaseSRWLockExclusive(&gravity_move_lock);
+}
+
+static void gravity_move(const SingularityTarget* target,const float velocity[3],float step)
+{
+    gravity_move_bounded(target,velocity,step,1.2f);
+}
 
 static bool singularity_authority(HfMod* mod)
 {
@@ -47,24 +87,35 @@ static bool singularity_realize(void* system,const uint8_t* request,const uint8_
     SingularityOrb orb={.slot=UINT32_MAX,.type=type,.charged=type==singularity_rounds[1],.pulse=.5f};
     if (api->read((uintptr_t)request,&pos,8) || !pos || api->read(pos,orb.point,12) ||
         api->read((uintptr_t)request+24,&orb.source,4) || api->read((uintptr_t)request+28,&orb.owner,4)) return false;
+    if (!result || !rocket_realize_next) return false;
+    for (unsigned j=0;j<3;++j) if (!isfinite(orb.point[j])) return false;
     uint8_t copy[48];float direction[3];uintptr_t dir=0;
     if (api->read((uintptr_t)request,copy,sizeof(copy)) || api->read((uintptr_t)request+8,&dir,8) ||
         !dir || api->read(dir,direction,12)) return false;
     field_weapon_muzzle(orb.source,orb.point,direction);
     if (!rocket_normalize(direction)) return false;
+    for (unsigned j=0;j<3;++j) if (!isfinite(orb.point[j])) return false;
+    AcquireSRWLockExclusive(&singularity_lock);
+    unsigned reserved=SG_ORBS;
+    for (unsigned i=0;i<SG_ORBS;++i) if (!singularity_orbs[i].serial) {reserved=i;break;}
+    if (reserved==SG_ORBS) {ReleaseSRWLockExclusive(&singularity_lock);return false;}
+    orb.serial=++singularity_serial;if (!orb.serial) orb.serial=++singularity_serial;
+    singularity_orbs[reserved]=orb;
+    ReleaseSRWLockExclusive(&singularity_lock);
     for (unsigned j=0;j<3;++j) orb.velocity[j]=direction[j]*field_value(FS_SG_SPEED);
     pos=(uintptr_t)orb.point;dir=(uintptr_t)direction;memcpy(copy,&pos,8);memcpy(copy+8,&dir,8);
     *result=rocket_realize_next(system,copy,aux);
-    if (*result>=2048) return true;
+    if (*result>=2048) {
+        AcquireSRWLockExclusive(&singularity_lock);
+        if (singularity_orbs[reserved].serial==orb.serial) singularity_orbs[reserved].serial=0;
+        ReleaseSRWLockExclusive(&singularity_lock);return true;
+    }
     api->write((uintptr_t)system+12352+*result*112,orb.point,12);
     api->write((uintptr_t)system+12352+*result*112+12,orb.velocity,12);
-    orb.slot=*result;orb.radius=field_value(orb.charged?FS_SG_FULL_RADIUS:FS_SG_RADIUS);
+    orb.slot=*result;orb.radius=1.5f*field_value(orb.charged?FS_SG_FULL_RADIUS:FS_SG_RADIUS);
     orb.stay=field_value(orb.charged?FS_SG_STAY:FS_SG_NORMAL_STAY);memcpy(orb.previous,orb.point,12);
     AcquireSRWLockExclusive(&singularity_lock);
-    for (unsigned i=0;i<SG_ORBS;++i) if (!singularity_orbs[i].serial) {
-        orb.serial=++singularity_serial;if (!orb.serial) orb.serial=++singularity_serial;
-        singularity_orbs[i]=orb;break;
-    }
+    if (singularity_orbs[reserved].serial==orb.serial) singularity_orbs[reserved]=orb;
     ReleaseSRWLockExclusive(&singularity_lock);
     return true;
 }
@@ -73,6 +124,8 @@ static bool singularity_contact(void* system,uint32_t slot,const float* point,co
 {
     bool handled=singularity_contact_next && singularity_contact_next(system,slot,point,normal,expiry);
     if (!singularity_ready || slot>=2048 || !point) return handled;
+    for (unsigned j=0;j<3;++j)
+        if (!isfinite(point[j]) || (normal && !isfinite(normal[j]))) return handled;
     const HfApi* api=HF_API(tech_mod);uint32_t type=0;
     if (api->read((uintptr_t)system+0xE5040+slot*4,&type,4) ||
         (type!=singularity_rounds[0] && type!=singularity_rounds[1])) return handled;
@@ -106,15 +159,20 @@ static void singularity_scan(HfMod* mod)
 {
     const HfApi* api=HF_API(mod);const HfHealthManager* h=hf_global_HealthManager(mod);
     SingularityTarget targets[SG_TARGETS];unsigned count=0;
-    float centers[SG_ORBS][3];unsigned center_count=0;
+    float centers[SG_ORBS+32][3];unsigned center_count=0;
     AcquireSRWLockShared(&singularity_lock);
     for (unsigned i=0;i<SG_ORBS;++i) if (singularity_orbs[i].serial)
         memcpy(centers[center_count++],singularity_orbs[i].point,12);
     ReleaseSRWLockShared(&singularity_lock);
+    if (singularity_extra_centers)
+        center_count+=singularity_extra_centers(centers+center_count,SG_ORBS+32-center_count);
     float home[3];
     const uint32_t home_unit=optical_entity_unit(api,(uintptr_t)hf_global_EntityManager(mod),rocket_weapon,NULL);
     const bool has_home=home_unit && optical_unit_position(api,home_unit,home);
-    if (!h || h->count>65536 || !h->descriptors || !h->records) return;
+    if (!h || h->count>65536 || !h->descriptors || !h->records) {
+        AcquireSRWLockExclusive(&singularity_lock);singularity_target_count=0;
+        ReleaseSRWLockExclusive(&singularity_lock);return;
+    }
     for (unsigned i=0;i<h->count && count<SG_TARGETS;++i) {
         const uintptr_t p=optical_ptr(api,(uintptr_t)h->descriptors+i*8);
         struct {HfRef resource;uint32_t entity,unit;} d;
@@ -123,7 +181,7 @@ static void singularity_scan(HfMod* mod)
             api->read((uintptr_t)h->records+i*0x1B8+0x14,&hp,4) || hp<=0 ||
             api->read((uintptr_t)h->records+i*0x1B8+0x19C,&life,4) || life ||
             !optical_unit_position(api,d.unit,point)) continue;
-        bool nearby=has_home && atomic_load(&singularity_held_view) && rocket_distance2(point,home)<50*50;
+        bool nearby=has_home && rocket_distance2(point,home)<50*50;
         for (unsigned j=0;j<center_count;++j) if (
             rocket_distance2(point,centers[j])<45*45) {nearby=true;break;}
         if (!nearby) continue;
@@ -141,10 +199,11 @@ static bool singularity_explode(HfMod* mod,const SingularityOrb* o,unsigned kind
     const HfApi* api=HF_API(mod);const uintptr_t queue=(uintptr_t)hf_global_ExplosionQueue(mod);
     const HfFn_RequestExplosion request=hf_fn_RequestExplosion(mod);uint32_t queued=256;
     if (!queue || !request || api->read(queue+0x20,&queued,4) || queued>=232) return false;
-    if (kind==SG_COLLAPSE) tech_feedback(mod,SG_PREFIX"weapon",4,
+    if (kind==SG_COLLAPSE) tech_feedback(mod,o->grenade?"liuli/field_support/viewpoint/grenade":SG_PREFIX"weapon",4,
         (int32_t)(singularity_base_damage[kind][0]*1.3f*(o->charged?1.7f:1)*field_value(FS_SG_DAMAGE)),point,o->charged?5.0f:3.0f);
-    request((void*)queue,point,441+kind+o->charged*3,o->source,o->owner,
-        composite_local_peer(),0,0,1,0,0,0,0,0,0);
+    const uint32_t type=o->grenade?(kind==SG_COLLAPSE?450:449):441+kind+o->charged*3;
+    request((void*)queue,point,type,o->source,o->owner,
+        o->creditor?o->creditor:composite_local_peer(),0,0,1,0,0,0,0,0,0);
     return true;
 }
 
@@ -168,6 +227,22 @@ static bool singularity_motion(HfMod* mod,const SingularityTarget* target,float 
         !api->read((uintptr_t)m->records+index*0x84,velocity,12);
 }
 
+static bool singularity_target_position(HfMod* mod,const SingularityTarget* target,float point[3])
+{
+    const HfApi* api=HF_API(mod);const HfHealthManager* health=hf_global_HealthManager(mod);
+    struct {HfRef resource;uint32_t entity,unit;} identity;
+    int32_t hp=0;uint32_t life=2;
+    const uintptr_t descriptor=health && health->descriptors && target->index<health->count?
+        optical_ptr(api,(uintptr_t)health->descriptors+target->index*8):0;
+    return health && health->records && target->index<health->count && descriptor &&
+        !api->read(descriptor,&identity,sizeof(identity)) && identity.entity==target->entity &&
+        identity.unit==target->unit && identity.resource==target->resource &&
+        !api->read((uintptr_t)health->records+target->index*0x1B8+0x14,&hp,4) && hp>0 &&
+        !api->read((uintptr_t)health->records+target->index*0x1B8+0x19C,&life,4) && !life &&
+        optical_entity_unit(api,(uintptr_t)hf_global_EntityManager(mod),target->entity,NULL)==target->unit &&
+        optical_unit_position(api,target->unit,point);
+}
+
 static void singularity_tick(HfMod* mod,float dt,void* unused)
 {
     (void)unused;const HfApi* api=HF_API(mod);
@@ -175,7 +250,8 @@ static void singularity_tick(HfMod* mod,float dt,void* unused)
     const bool mission=api->game_state(mod)==HF_STATE_MISSION;
     if ((singularity_asset_clock-=dt)<=0 && (mission || api->game_state(mod)==HF_STATE_SHIP)) {
         singularity_asset_clock=1;
-        api->load_package(mod,UINT64_C(0xC51F160470B34AE3));
+        static bool resident;
+        if (!resident) resident=api->load_package(mod,UINT64_C(0xC51F160470B34AE3))==HF_PACKAGE_RESIDENT;
     }
     HfRef held=0;optical_entity_unit(api,(uintptr_t)hf_global_EntityManager(mod),rocket_weapon,&held);
     const bool equipped=mission && held && held==singularity_weapon;
@@ -187,8 +263,9 @@ static void singularity_tick(HfMod* mod,float dt,void* unused)
     atomic_store(&singularity_held_view,equipped);
     if (!mission) {
         AcquireSRWLockExclusive(&singularity_lock);
-        memset(singularity_orbs,0,sizeof(singularity_orbs));singularity_target_count=0;
-        ReleaseSRWLockExclusive(&singularity_lock);return;
+        memset(singularity_orbs,0,sizeof(singularity_orbs));singularity_target_count=0;singularity_scan_at=0;
+        ReleaseSRWLockExclusive(&singularity_lock);
+        AcquireSRWLockExclusive(&gravity_move_lock);gravity_move_count=0;ReleaseSRWLockExclusive(&gravity_move_lock);return;
     }
     bool active=false;
     AcquireSRWLockShared(&singularity_lock);
@@ -200,37 +277,48 @@ static void singularity_tick(HfMod* mod,float dt,void* unused)
     if ((active || equipped) && now>=singularity_scan_at) {singularity_scan_at=now+150;singularity_scan(mod);}
     if (!active) return;
     const uintptr_t system=(uintptr_t)hf_global_ProjectileSystem(mod);
-    const HfHealthManager* health=hf_global_HealthManager(mod);
-    unsigned damage_budget=16,push_budget=48;
+    unsigned damage_budget=16,push_budget=96;
     /* Game-thread owner; Lua only copies snapshots under this lock. */
     AcquireSRWLockExclusive(&singularity_lock);
-    for (unsigned i=0;i<SG_ORBS;++i) {
+    uint8_t target_checked[SG_TARGETS]={0};float target_points[SG_TARGETS][3];
+    static unsigned first_orb;
+    const unsigned begin=first_orb++%SG_ORBS;
+    for (unsigned visited_orb=0;visited_orb<SG_ORBS;++visited_orb) {
+        const unsigned i=(begin+visited_orb)%SG_ORBS;
         SingularityOrb* o=&singularity_orbs[i];if (!o->serial) continue;
         const bool was_flying=!o->stopped;
         o->age+=dt;
         if (!o->stopped) {
             uint16_t flags=0;uint32_t type=0;
+            float travel=0,next[3];
             if (!system || o->slot>=2048 || api->read(system+0xE5040+o->slot*4,&type,4) || type!=o->type ||
                 api->read(system+0x203C+o->slot*2,&flags,2) || !(flags&2) ||
-                api->read(system+12352+o->slot*112,o->point,12)) {
+                api->read(system+12352+o->slot*112+48,&travel,4) || !isfinite(travel) || travel+.1f<o->travel ||
+                api->read(system+12352+o->slot*112,next,12) || !singularity_point_valid(next)) {
                 o->stopped=true;o->stop_age=o->age;o->slot=UINT32_MAX;
             } else if (o->age>=2.5f) {
+                memcpy(o->point,next,12);
                 const float zero[3]={0};api->write(system+12352+o->slot*112+12,zero,12);
                 o->stopped=true;o->stop_age=o->age;
             } else {
+                memcpy(o->point,next,12);
                 /* Retain the muzzle launch vector: native inherited velocity must not steer the orb. */
                 api->write(system+12352+o->slot*112+12,o->velocity,12);
             }
+            o->travel=travel;
         } else if (system && o->slot<2048) {
-            uint32_t type=0;uint16_t flags=0;
+            uint32_t type=0;uint16_t flags=0;float travel=0;
             if (!api->read(system+0xE5040+o->slot*4,&type,4) && type==o->type &&
-                !api->read(system+0x203C+o->slot*2,&flags,2) && (flags&2)) {
+                !api->read(system+0x203C+o->slot*2,&flags,2) && (flags&2) &&
+                !api->read(system+12352+o->slot*112+48,&travel,4) && isfinite(travel) && travel+.1f>=o->travel) {
                 const float zero[3]={0};api->write(system+12352+o->slot*112+12,zero,12);
             } else o->slot=UINT32_MAX;
         }
+        if (o->stopped && !o->grenade && !o->expanded) {o->radius*=1.3f;o->expanded=true;}
         if (o->stopped && o->age-o->stop_age>=o->stay) {
-            if (!authority || (damage_budget && singularity_explode(mod,o,SG_COLLAPSE,o->point))) {
-                if (authority) --damage_budget;
+            if (!authority || (damage_budget && singularity_explode(mod,o,SG_COLLAPSE,o->point)) ||
+                o->age-o->stop_age>o->stay+1) {
+                if (authority && damage_budget) --damage_budget;
                 o->serial=0;
             }
             continue;
@@ -239,26 +327,22 @@ static void singularity_tick(HfMod* mod,float dt,void* unused)
         const float final_pull=o->stopped?1.0f+3.0f*fminf(1,fmaxf(0,(o->age-o->stop_age-(o->stay-.8f))/.8f)):1.0f;
         o->pulse-=dt;
         const bool pulse_due=gravity && o->pulse<=0;
-        if (authority && gravity && o->pulse<=0 && damage_budget) {
+        if (pulse_due) o->pulse=.5f;
+        if (authority && pulse_due && damage_budget) {
             /* A native AP4 radial event every half second, independent of frame rate. */
-            if (singularity_explode(mod,o,SG_GRAVITY,o->point)) {o->pulse=.5f;--damage_budget;}
+            if (singularity_explode(mod,o,SG_GRAVITY,o->point)) --damage_budget;
         }
-        o->work+=dt;
-        if (o->work<.05f) continue;
-        const float step=o->work;o->work=0;
-        if (authority) for (unsigned t=0;t<singularity_target_count;++t) {
-            SingularityTarget* target=&singularity_targets[t];int32_t hp=0;uint32_t life=2;float point[3];
+        /* AI walking rewrites velocity every update; reuse cached targets but pull every frame. */
+        const float step=fminf(dt,.1f);
+        const unsigned start=o->pull_cursor;
+        if (authority) for (unsigned visited=0;visited<singularity_target_count;++visited) {
+            const unsigned t=(start+visited)%singularity_target_count;
+            o->pull_cursor=(t+1)%singularity_target_count;
+            SingularityTarget* target=&singularity_targets[t];float point[3];
             if (rocket_distance2(target->point,o->point)>(o->radius+4)*(o->radius+4)) continue;
-            struct {HfRef resource;uint32_t entity,unit;} identity;
-            const uintptr_t descriptor=health && health->descriptors && target->index<health->count?
-                optical_ptr(api,(uintptr_t)health->descriptors+target->index*8):0;
-            if (!health || !health->records || target->index>=health->count ||
-                !descriptor || api->read(descriptor,&identity,sizeof(identity)) ||
-                identity.entity!=target->entity || identity.unit!=target->unit || identity.resource!=target->resource ||
-                api->read((uintptr_t)health->records+target->index*0x1B8+0x14,&hp,4) || hp<=0 ||
-                api->read((uintptr_t)health->records+target->index*0x1B8+0x19C,&life,4) || life ||
-                optical_entity_unit(api,(uintptr_t)hf_global_EntityManager(mod),target->entity,NULL)!=target->unit ||
-                !optical_unit_position(api,target->unit,point)) continue;
+            if (!target_checked[t]) target_checked[t]=singularity_target_position(mod,target,target_points[t])?1:2;
+            if (target_checked[t]!=1) continue;
+            memcpy(point,target_points[t],12);
             point[2]+=.65f;
             if ((was_flying || rocket_distance2(o->previous,o->point)>.00001f) && damage_budget && o->hit_count<48 &&
                 singularity_segment_distance(point,o->previous,o->point)<1.2f*1.2f) {
@@ -268,28 +352,32 @@ static void singularity_tick(HfMod* mod,float dt,void* unused)
                 }
             }
             const float distance=sqrtf(rocket_distance2(point,o->point));
-            if (!gravity || !push_budget || distance>=o->radius || !singularity_set_velocity) continue;
-            float velocity[3];if (!singularity_motion(mod,target,velocity)) continue;
+            if (!push_budget) break;
+            if (!gravity || distance>=o->radius) continue;
+            float velocity[3]={0};const bool motion=singularity_motion(mod,target,velocity);
             if (target->rank>=2) {
                 /* Per-second damping, never global time dilation or an absolute freeze. */
-                const float damping=expf(-24.0f*step*field_value(FS_SG_PULL)*final_pull);
+                const float damping=expf(-40.0f*step*field_value(FS_SG_PULL)*final_pull);
                 velocity[0]*=damping;velocity[1]*=damping;
                 if (pulse_due && field_value(FS_SG_PULL)>0)
-                    api->apply_status(mod,target->entity,HF_STATUS_FLAMER_SLOWED,1);
+                    api->apply_status(mod,target->entity,HF_STATUS_FLAMER_SLOWED,100);
             } else {
-                const float power=(target->rank?35.0f:55.0f)*field_value(FS_SG_PULL)*final_pull;
-                const float factor=fminf(1,step*power),speed=(target->rank?13.0f:18.0f)*final_pull;
+                const float strength=field_value(FS_SG_PULL)*final_pull;
+                const float power=(target->rank?480.0f:720.0f)*strength;
+                const float factor=fminf(1,step*power),speed=(target->rank?85.0f:105.0f)*strength;
                 for (unsigned j=0;j<3;++j) {
                     const float carry=o->stopped?0:o->velocity[j];
-                    const float desired=carry+(o->point[j]-point[j])*fminf(speed/fmaxf(distance,.2f),12);
+                    const float convergence=fminf(50,1.0f/fmaxf(step,.001f));
+                    const float desired=carry+(o->point[j]-point[j])*fminf(speed/fmaxf(distance,.2f),convergence);
                     velocity[j]+=factor*(desired-velocity[j]);
                 }
                 velocity[2]=fminf(12.0f,fmaxf(-12,velocity[2]));
                 if (pulse_due && field_value(FS_SG_PULL)>0)
-                    api->apply_status(mod,target->entity,HF_STATUS_FLAMER_SLOWED,1);
+                    api->apply_status(mod,target->entity,HF_STATUS_FLAMER_SLOWED,100);
             }
             if (isfinite(velocity[0]) && isfinite(velocity[1]) && isfinite(velocity[2])) {
-                singularity_set_velocity(NULL,target->entity,velocity);--push_budget;
+                if (motion && singularity_set_velocity) singularity_set_velocity(NULL,target->entity,velocity);
+                if (field_value(FS_SG_PULL)>0) gravity_move_bounded(target,velocity,step,1.5f);--push_budget;
             }
         }
         memcpy(o->previous,o->point,12);

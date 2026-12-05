@@ -464,7 +464,10 @@
         "专属背包",
         "资源加载",
         "射流无伤害",
-        "枪口"
+        "枪口",
+        "狙击连续发射",
+        "composite_trigger",
+        "AMR资源"
       ],
       "paths": [
         "skills/helldivers2-hellforge-stratagem/references/composite-belt-weapons.md",
@@ -484,7 +487,7 @@
         "native"
       ],
       "status": "mixed-evidence",
-      "notes": "背包初始化历史用户确认；最近恢复原生射流伤害尚未用户确认。",
+      "notes": "2026-12-06用户确认撕裂者狙击恢复；耗弹改12只离线验证。炎息穿透/拆巢不随此确认。",
       "symptoms": [
         "未穿戴专属背包",
         "武器资源加载",
@@ -493,7 +496,8 @@
       ],
       "checks": [
         "核对实际私有背包身份、组件251/252、资源驻留与延迟字段。",
-        "原生射流清零后补充链路失败会造成零伤害；同时开启要排查重复伤害。"
+        "原生射流清零后补充链路失败会造成零伤害；同时开启要排查重复伤害。",
+        "撕裂者要在原生触发入口选载体再让原生决定弹丸循环，不能仅替换每颗弹丸；八项依赖包含AMR包。"
       ]
     },
     {
@@ -658,6 +662,41 @@
       ]
     },
     {
+      "id": "frost-control",
+      "title": "寒霜减速、冻结与速度还原",
+      "aliases": ["急冻", "寒霜", "冻结", "减速", "冻伤", "frost", "frost_speed_apply", "frost_bind"],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/frost-control.md",
+        "skills/helldivers2-hellforge-stratagem/assets/frost/frost.h"
+      ],
+      "framework": ["0.4"],
+      "sdk": [16],
+      "game_builds": ["25480438"],
+      "runtime": ["native", "BSL"],
+      "status": "user-confirmed",
+      "notes": "2026-12-06用户确认急冻减速、冻结已正常；不包含同轮新的军械库预览修改。",
+      "symptoms": ["不能减速", "冻结不生效", "状态实例", "自动射击复制失败"],
+      "checks": ["组件查询传实体资源编号而非物品短编号。", "同时处理原生速度倍率和设值；只还原本武器占有的倍率与状态计时器。"]
+    },
+    {
+      "id": "gravity-lifecycle",
+      "title": "黑洞、视点引力队列与生命周期",
+      "aliases": ["奇点", "黑洞", "引力", "视点", "gravity", "singularity_tick", "gravity_move_bounded"],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/gravity-lifecycle.md",
+        "skills/helldivers2-hellforge-stratagem/assets/singularity/runtime/singularity.h",
+        "skills/helldivers2-hellforge-stratagem/assets/singularity/README.md"
+      ],
+      "framework": ["0.4"],
+      "sdk": [16],
+      "game_builds": ["25480438"],
+      "runtime": ["native", "BSL"],
+      "status": "offline-checked",
+      "notes": "0.10.9身份、队列边界、逐帧缓存及生命周期修补；未做游戏压力或帧率测量。",
+      "symptoms": ["拉不动", "失效目标", "黑洞不消失", "后排目标不处理", "NaN"],
+      "checks": ["移动队列合并和消费都核对完整目标身份，管理器消失清缓存。", "生成前预留跟踪槽，同帧共享身份/位置核验，轮转有界预算，过期任务有限重试。"]
+    },
+    {
       "id": "fault-isolation",
       "title": "玩法与HUD故障隔离",
       "aliases": [
@@ -665,7 +704,11 @@
         "故障隔离",
         "单DLL",
         "独立就绪",
-        "pcall"
+        "pcall",
+        "鼠标滚轮失效",
+        "返舰不能点击",
+        "输入租期",
+        "tech_menu_publish"
       ],
       "paths": [
         "skills/helldivers2-hellforge-stratagem/references/failure-isolation.md"
@@ -684,7 +727,7 @@
         "BSL"
       ],
       "status": "offline-checked",
-      "notes": "拆分和保护执行只做离线检查；原生访问异常仍可崩溃整个游戏。",
+      "notes": "包含0.10.8部分钩子回滚、独立注册与资源缓存及0.10.9返舰输入释放；新修补仅离线检查，原生异常仍可崩溃进程。",
       "symptoms": [
         "全部失效",
         "脚本报错",
