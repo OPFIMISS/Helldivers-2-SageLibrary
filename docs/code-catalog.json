@@ -221,10 +221,15 @@
         "模块安装",
         "拾取",
         "原生回收",
-        "独立模块"
+        "独立模块",
+        "跳包模块",
+        "落地骨骼错位",
+        "跳包模型抽搐"
       ],
       "paths": [
         "skills/helldivers2-hellforge-modules/references/installation.md",
+        "skills/helldivers2-hellforge-modules/references/native-jump-pack.md",
+        "skills/helldivers2-hellforge-modules/assets/native-jump/mobility_native_jump.h",
         "skills/helldivers2-hellforge-modules/assets/module-example/src/module_pickup.h",
         "skills/helldivers2-hellforge-modules/assets/module-example/src/module_state.h"
       ],
@@ -241,7 +246,7 @@
         "native"
       ],
       "status": "user-verified",
-      "notes": "历史光学迷彩模块安装及背包共存已获用户确认；不外推到新模块。",
+      "notes": "光学迷彩安装及背包共存、0.11.7跳包飞行获用户确认；0.11.8隐藏辅助模型未实测。",
       "symptoms": [
         "背包冲突",
         "无法拾取",
@@ -534,6 +539,7 @@
       "symptoms": [
         "没有击杀声音",
         "不显示武器名称",
+        "武器名称问号",
         "音效"
       ],
       "checks": [
@@ -695,6 +701,20 @@
       "notes": "0.10.9身份、队列边界、逐帧缓存及生命周期修补；未做游戏压力或帧率测量。",
       "symptoms": ["拉不动", "失效目标", "黑洞不消失", "后排目标不处理", "NaN"],
       "checks": ["移动队列合并和消费都核对完整目标身份，管理器消失清缓存。", "生成前预留跟踪槽，同帧共享身份/位置核验，轮转有界预算，过期任务有限重试。"]
+    },
+    {
+      "id": "firing-range-combat",
+      "title": "舰船训练场特殊武器兼容",
+      "aliases": ["实弹训练场", "奇点特效不显示", "疫幕不传播", "FIRING_RANGE_COMBAT_GUARD_V1", "field_combat_active"],
+      "paths": ["skills/helldivers2-hellforge-stratagem/references/firing-range-combat.md", "skills/helldivers2-hellforge-stratagem/assets/firing-range-combat/coop_guards.h"],
+      "framework": ["0.4"],
+      "sdk": [16],
+      "game_builds": ["25480438"],
+      "runtime": ["native", "BSL"],
+      "status": "offline-checked",
+      "notes": "0.11.8使用训练场原有战斗guard发放本地角色750ms租期，不伪造全局任务状态；未实测。",
+      "symptoms": ["训练场特效失效", "传播失效", "HF_STATE_SHIP"],
+      "checks": ["同时核对持续更新、发射门禁、伤害回调及Lua位移消费端。", "不放开整艘船的玩法或取消联机主机权威。"]
     },
     {
       "id": "fault-isolation",

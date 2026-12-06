@@ -19,6 +19,7 @@ description: 为 HellForge 0.4 制作空投拾取后安装、不占背包槽的�
 
 - 制作新模块前，读[安装与生命周期](references/installation.md)，确认资源身份、权威、延迟回收和提交顺序。
 - 扩展外骨骼、多个模块或联机时，读[扩展边界](references/extensions.md)，区分已实现机制和设计建议。
+- 跳包模块需要原生起飞、落地制动、骨骼恢复或背包共存时，读[原生跳包](references/native-jump-pack.md)。区分临时借用与真实装备，不按未验证状态位提前停飞。
 - 能量要适配断腿慢走或需要可撤销移速加成时，读[实际速度与能量](references/movement-energy.md)。2026-11-28新增代码未实战确认，不能覆盖下方实测快照的验证状态。
 - 制作外骨骼、原生减速减免或全武器装填加速时，读[外骨骼能力与原生倍率](references/exoskeleton.md)。优先使用只读最终速度乘积；旧累计值写回方案已替代，保留护甲重算与GetStat寄存器约定。
 - 定向护盾使用次数0或共享组件194注册被拒绝时，读[护盾拒绝链](references/directional-shield.md)。`.own_all=0`仍需共享表的索引槽，不能只改使用次数。

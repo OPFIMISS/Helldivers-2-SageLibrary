@@ -47,6 +47,7 @@
 | --- | --- |
 | 拾取后安装模块、释放背包位与原生回收 | [安装与生命周期](helldivers2-hellforge-modules/references/installation.md) |
 | 模块共存、附件与联机边界 | [模块扩展](helldivers2-hellforge-modules/references/extensions.md) |
+| 原生跳包起飞、落地骨骼、制动与背包模型抽搐 | [跳包生命周期](helldivers2-hellforge-modules/references/native-jump-pack.md) |
 | 迷彩消耗和恢复随移动速度变化 | [速度与能量](helldivers2-hellforge-modules/references/movement-energy.md) |
 | 外骨骼移速、减速减免和通用装填加速 | [外骨骼原生倍率](helldivers2-hellforge-modules/references/exoskeleton.md) |
 | 定向护盾0次、签名与组件194共享索引拒绝 | [护盾拒绝链](helldivers2-hellforge-modules/references/directional-shield.md) |
@@ -61,6 +62,7 @@
 | --- | --- |
 | BFV 击杀无声、F9 设置与音库注册 | [BFV 音频与设置](helldivers2-lua-mod/references/BFV_HELLFORGE_AUDIO.md) |
 | 自制战备击杀不显示武器名称 | [BFV 来源与中文目录](helldivers2-lua-mod/references/BFV_CUSTOM_SOURCES.md) |
+| 奇点、疫幕等特殊武器在舰船训练场失效 | [训练场战斗入口](helldivers2-hellforge-stratagem/references/firing-range-combat.md) |
 | HP HUD+ 攻击不显示，标记才显示 | [血条分类与缓存](helldivers2-lua-mod/references/HP_HUD_FIX.md) |
 | 多倍刷怪增援太少、保护过严 | [刷怪容量与增援节奏](helldivers2-lua-mod/references/HELLFORGE_SPAWN_GUARD.md) |
 | C4 背包储量与字段定位历史 | [C4 案例](helldivers2-lua-mod/references/C4_CASE.md) |
