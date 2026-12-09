@@ -6,6 +6,7 @@ import sqlite3
 
 from code_library import search_code as code_search, get_code as code_get, diagnose as code_diagnose
 from sagelib import DEFAULT_DB, query
+from sdk_library import search_api as sdk_search, environment as sdk_environment
 
 
 def main():
@@ -39,21 +40,41 @@ def main():
 
     @server.tool()
     def search_code(query_text: str, limit: int = 8, framework: str = "",
-                    runtime: str = "", status: str = "") -> str:
+                    runtime: str = "", status: str = "", sdk: int = 0,
+                    game_build: str = "") -> str:
         """Find HellForge/BSL code and cases, filtered by framework/runtime/evidence.
 
         Returns repository paths, anchors, excerpts and dependencies/verification notes.
         Framework is e.g. 0.4 or 0.5, not the weapon pack's version.
         """
         return library_call(code_search, query_text=query_text, limit=limit,
-                            framework=framework, runtime=runtime, status=status)
+                            framework=framework, runtime=runtime, status=status,
+                            sdk=sdk or None, game_build=game_build)
+
+    @server.tool()
+    def get_environment() -> str:
+        """Read HellForge framework, engine, game build and SDK from configured local installation.
+
+        Requires SAGELIB_HELLFORGE_ROOT. Does not access login data or game memory.
+        """
+        return library_call(sdk_environment)
+
+    @server.tool()
+    def search_api(query_text: str, limit: int = 8, docs: bool = False) -> str:
+        """Find exact symbols/declarations in configured installed HellForge SDK, optionally docs.
+
+        All query words must match a line. Returns current metadata and bounded excerpts.
+        A declaration or content macro does not establish runtime compatibility.
+        """
+        return library_call(sdk_search, query_text=query_text, limit=limit, docs=docs)
 
     @server.tool()
     def get_code(path: str, anchor: str = "", before: int = 8, after: int = 60) -> str:
         """Read a bounded source excerpt by repository path and symbol/heading text.
 
         Also returns related implementation paths and verification/dependency notes.
-        It cannot read game files or paths outside the repository's skills/docs.
+        Only skills/docs text and the three indexed retrieval tools are allowed.
+        This endpoint cannot read game files or arbitrary repository files.
         """
         return library_call(code_get, path=path, anchor=anchor, before=before, after=after)
 

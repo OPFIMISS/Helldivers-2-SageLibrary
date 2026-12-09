@@ -21,12 +21,16 @@ class CodeLibraryTests(unittest.TestCase):
         self.assertTrue(result['matches'])
         self.assertTrue(any(t['id'] == 'mdl-bsl' for m in result['matches'] for t in m['topics']))
 
-    def test_framework_filter_does_not_claim_05_verified(self):
+    def test_framework_filter_preserves_actual_evidence(self):
         result = search_code('MDL', framework='0.5', status='user-verified')
         self.assertEqual(result['matches'], [])
         plan = search_code('SDK20', framework='0.5')
         self.assertTrue(plan['matches'])
-        self.assertTrue(all(t['status'] == 'migration-plan' for m in plan['matches'] for t in m['topics']))
+        self.assertTrue(all('0.5' in t['framework'] for m in plan['matches'] for t in m['topics']))
+        self.assertTrue(all(t['status'] != 'user-verified' for m in plan['matches'] for t in m['topics']))
+        specific = search_code('SDK20', framework='0.5', sdk=20, game_build='25480438')
+        self.assertTrue(specific['matches'])
+        self.assertFalse(search_code('SDK20', sdk=999)['matches'])
 
     def test_error_diagnosis(self):
         result = diagnose('component 194 of the base is not understood (slots 0); not registered')
@@ -41,7 +45,7 @@ class CodeLibraryTests(unittest.TestCase):
         self.assertTrue(result['related_paths'])
 
     def test_boundaries_and_missing_anchor(self):
-        for path in ['../AGENTS.md', 'mcp_server.py', '../../app/sdk-shims/build.json']:
+        for path in ['../AGENTS.md', 'sagelib.py', '../../app/sdk-shims/build.json']:
             with self.assertRaises(ValueError):
                 get_code(path)
         with self.assertRaises(ValueError):
@@ -63,6 +67,18 @@ class CodeLibraryTests(unittest.TestCase):
             document.write_text('# Two\nchanged value', encoding='utf-8')
             result = search_code('changed', root=root)
             self.assertEqual(result['matches'][0]['anchor'], 'Two')
+
+    def test_snippet_follows_the_match(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'docs').mkdir()
+            (root / 'skills').mkdir()
+            (root / 'docs/code-catalog.json').write_text('{"topics": []}', encoding='utf-8')
+            (root / 'docs/example.md').write_text(
+                '# Example\n' + 'unrelated content\n' * 45 + 'important_symbol()\n', encoding='utf-8')
+            result = search_code('important_symbol', root=root)['matches'][0]
+            self.assertIn('important_symbol()', result['excerpt'])
+            self.assertEqual(result['match_line'], 47)
 
 
 if __name__ == '__main__':

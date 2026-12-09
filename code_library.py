@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 CATALOG = "docs/code-catalog.json"
 SUFFIXES = {".md", ".h", ".c", ".cpp", ".cs", ".lua", ".py", ".json", ".patch"}
+TOOL_SOURCES = {"code_library.py", "sdk_library.py", "mcp_server.py"}
 
 
 def topics(root=ROOT):
@@ -16,10 +17,13 @@ def topics(root=ROOT):
 
 
 def source_files(root):
-    return sorted(p for folder in ("skills", "docs")
+    sources = [p for folder in ("skills", "docs")
                   for p in (root / folder).rglob("*")
                   if p.is_file() and p.resolve().is_relative_to(root) and p.suffix.lower() in SUFFIXES
-                  and p.relative_to(root).as_posix() != CATALOG)
+                  and p.relative_to(root).as_posix() != CATALOG]
+    sources.extend(root / p for p in TOOL_SOURCES
+                   if (root / p).is_file() and (root / p).resolve().is_relative_to(root))
+    return sorted(sources)
 
 
 def tokens(value):
@@ -92,7 +96,8 @@ def metadata(entry):
     return {key: value for key, value in entry.items() if key != "paths"}
 
 
-def search_code(query_text, limit=8, framework=None, runtime=None, status=None, root=ROOT):
+def search_code(query_text, limit=8, framework=None, runtime=None, status=None, root=ROOT,
+                sdk=None, game_build=None):
     if not 1 <= limit <= 50:
         raise ValueError("limit must be between 1 and 50")
     terms = list(dict.fromkeys(tokens(query_text).split()))
@@ -113,16 +118,27 @@ def search_code(query_text, limit=8, framework=None, runtime=None, status=None, 
         selected = [t for t in entries
                     if (not framework or framework in t["framework"])
                     and (not runtime or runtime in t["runtime"])
-                    and (not status or status == t["status"])]
-        if (framework or runtime or status) and not selected:
+                    and (not status or status == t["status"])
+                    and (sdk is None or str(sdk) in [str(v) for v in t.get("sdk", [])])
+                    and (not game_build or str(game_build) in t.get("game_builds", []))]
+        if (framework or runtime or status or sdk is not None or game_build) and not selected:
             continue
         text = row["body"]
         literal = query_text.casefold() in text.casefold()
         alias = any(query_text.casefold() in (t["title"] + " " + " ".join(t["aliases"])).casefold()
                     for t in selected)
-        matches.append((row["rank"] - int(literal) * 8 - int(alias) * 3, {
+        lines = text.splitlines() or [""]
+        literal_at = next((i for i, line in enumerate(lines)
+                           if query_text.casefold() in line.casefold()), None)
+        at = literal_at if literal_at is not None else max(
+            range(len(lines)), key=lambda i: len(set(terms) & set(tokens(lines[i]).split())))
+        first, last = max(0, at - 2), min(len(lines), at + 6)
+        coverage = len(set(terms) & set(tokens(text).split())) / len(terms)
+        matches.append((row["rank"] - int(literal) * 8 - int(alias) * 3 - coverage * 4, {
             "path": row["path"], "start_line": row["first"], "end_line": row["last"],
-            "anchor": row["anchor"], "excerpt": text[:900],
+            "anchor": row["anchor"], "match_line": row["first"] + at,
+            "excerpt_start_line": row["first"] + first,
+            "excerpt": "\n".join(lines[first:last])[:1400],
             "topics": [metadata(t) for t in selected],
             "evidence": "See topic notes; unclassified excerpts have no compatibility claim.",
         }))
@@ -135,8 +151,9 @@ def get_code(path, anchor="", before=8, after=60, root=ROOT):
     root = Path(root).resolve()
     target = (root / path).resolve()
     relative = target.relative_to(root).as_posix()
-    if not relative.startswith(("skills/", "docs/")) or target.suffix.lower() not in SUFFIXES:
-        raise ValueError("Only text source under skills/ and docs/ is readable")
+    if ((not relative.startswith(("skills/", "docs/")) and relative not in TOOL_SOURCES)
+            or target.suffix.lower() not in SUFFIXES):
+        raise ValueError("Only skills/docs text and the three indexed tool sources are readable")
     if not 0 <= before <= 40 or not 1 <= after <= 160:
         raise ValueError("before must be 0..40 and after 1..160")
     lines = target.read_text(encoding="utf-8-sig").splitlines()
@@ -180,6 +197,8 @@ def main():
     search.add_argument("--framework")
     search.add_argument("--runtime")
     search.add_argument("--status")
+    search.add_argument("--sdk", type=int)
+    search.add_argument("--game-build")
     get = sub.add_parser("get")
     get.add_argument("path")
     get.add_argument("--anchor", default="")
@@ -188,14 +207,26 @@ def main():
     diag.add_argument("symptom")
     diag.add_argument("--framework")
     sub.add_parser("index")
+    api = sub.add_parser("api", help="Search declarations in the installed SDK")
+    api.add_argument("query")
+    api.add_argument("--install")
+    api.add_argument("--limit", type=int, default=8)
+    api.add_argument("--docs", action="store_true")
+    env = sub.add_parser("environment", help="Read installed framework/engine/build/SDK metadata")
+    env.add_argument("--install")
     args = parser.parse_args()
     try:
         if args.command == "search":
-            result = search_code(args.query, args.limit, args.framework, args.runtime, args.status)
+            result = search_code(args.query, args.limit, args.framework, args.runtime, args.status,
+                                 sdk=args.sdk, game_build=args.game_build)
         elif args.command == "get":
             result = get_code(args.path, args.anchor, after=args.after)
         elif args.command == "diagnose":
             result = diagnose(args.symptom, framework=args.framework)
+        elif args.command in ("api", "environment"):
+            from sdk_library import search_api, environment
+            result = (search_api(args.query, args.limit, args.install, args.docs)
+                      if args.command == "api" else environment(args.install))
         else:
             con = open_index()
             result = {"chunks": con.execute("SELECT count(*) FROM entries").fetchone()[0]}

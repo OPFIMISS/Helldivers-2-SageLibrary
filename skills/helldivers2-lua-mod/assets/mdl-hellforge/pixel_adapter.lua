@@ -132,9 +132,12 @@ function H.flush()
   if H.draw_status~=status then H.draw_status=status;H.notice('Render: '..status) end
  end
 end
+local function bridge(name)
+ return rawget(_G,'__liuli_pixel_'..name) or rawget(_G,'__pixelhf_'..name)
+end
 local D={api=1,version='HellForge-0.4'};H.data=D
-function D.ready() return type(__liuli_pixel_player)=='function' end
-function D.state() return D.ready() and 'ready' or 'waiting','HellForge field-support HUD bridge' end
+function D.ready() return type(bridge('player'))=='function' end
+function D.state() return D.ready() and 'ready' or 'waiting','Pixel HUD' end
 function D.diagnostics() return {frames=H.frames,state=D.state(),bridge={frames=H.frames}} end
 function D.mission() return {in_mission=H.mission,now=H.clock,epoch=H.epoch} end
 function D.player() return H.player,0 end
@@ -236,8 +239,8 @@ local function events()
  end
 end
 local function equipment(session,slot)
- if type(__liuli_pixel_equipment)~='function' then return end
- local id,unit,resource,capacity,mags_max,heat_max,unlock,count,pack_max,kind,heat,fed,ammo=__liuli_pixel_equipment(slot)
+ if type(bridge('equipment'))~='function' then return end
+ local id,unit,resource,capacity,mags_max,heat_max,unlock,count,pack_max,kind,heat,fed,ammo=bridge('equipment')(slot)
  if not id or id>=32768 or not unit or not U.alive(unit) then return end
  if slot==6 then
   return {entity=id,unit=unit,hex=resource,owned=true,type='deposit',count=count,max=pack_max,
@@ -275,11 +278,11 @@ local function equipment(session,slot)
  return w
 end
 local function read_catalog()
- if type(__liuli_pixel_catalog)~='function' or H.clock<(H.catalog_at or 0) then return end
+ if type(bridge('catalog'))~='function' or H.clock<(H.catalog_at or 0) then return end
  H.catalog_at=H.clock+5;H.stratagem_catalog={}
  local dirs={U='up',R='right',D='down',L='left'}
  for i=1,245 do
-  local name,cd,uses,callin,linger,code=__liuli_pixel_catalog(i)
+  local name,cd,uses,callin,linger,code=bridge('catalog')(i)
   if cd then
    local keys={};for key in (code or ''):gmatch('.') do keys[#keys+1]=dirs[key] end
    H.stratagem_catalog[i]={type=i,name=name,cooldown=cd,uses=uses,call_in=callin,linger=linger,code=keys}
@@ -288,12 +291,12 @@ local function read_catalog()
 end
 local function read_stratagems(me)
  H.stratagems={}
- if type(__liuli_pixel_stratagem)~='function' then return end
- local count=__liuli_pixel_stratagem(0)
+ if type(bridge('stratagem'))~='function' then return end
+ local count=bridge('stratagem')(0)
  if type(count)~='number' then return end
  local items={}
  for i=1,math.min(32,count) do
-  local ty,uses,left,incoming,ready=__liuli_pixel_stratagem(i)
+  local ty,uses,left,incoming,ready=bridge('stratagem')(i)
   if ty then items[#items+1]={type=ty,uses=uses,unlimited=uses==4294967295,
    cooldown_left=left,call_in_left=incoming,ready=ready} end
  end
@@ -314,7 +317,7 @@ function H.step(dt)
   return
  end
  if not H.started then H.notice('Frame driver ready; native player bridge connected');H.started=true end
- local mission,avatar,unit,hp,maximum,weapon,wunit,slot,name,capacity=__liuli_pixel_player()
+ local mission,avatar,unit,hp,maximum,weapon,wunit,slot,name,capacity=bridge('player')()
  if mission~=H.mission then
   H.mission=mission;if mission then H.epoch=H.epoch+1 end
   H.player=nil;H.types={};H.backpacks={};H.stratagems={};H.aim=nil
@@ -326,7 +329,7 @@ function H.step(dt)
  H.next_read=H.clock+.033
  local session=S.Network.game_session()
  local me={entity=avatar,unit=unit,is_local=true,alive=hp>0,health=hp,health_max=maximum,
-  peer=type(__liuli_pixel_peer)=='function' and __liuli_pixel_peer() or nil}
+  peer=type(bridge('peer'))=='function' and bridge('peer')() or nil}
  if maximum>0 and hp>=0 then me.health_frac=math.min(1,hp/maximum) end
  me.grenades=field(session,avatar,'vvhx8ga','du7kbt','d92082f9')
  me.stims=field(session,avatar,'vvhx8ga','ei6_t2','5f8eb478')

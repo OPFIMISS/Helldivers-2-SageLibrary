@@ -1,6 +1,6 @@
 # Helldivers 2 SageLibrary
 
-Use `python code_library.py search "MDL" --framework 0.4` for local code/case search. See [Code Search](docs/code-search.md) for environment filters, bounded excerpts and symptom matching. MCP adds `search_code`, `get_code` and `diagnose`; existing `search_fields` remains available. HellForge 0.5 material is a pinned migration plan, not a compatibility claim.
+Use `python code_library.py search "MDL" --framework 0.4` for local code/case search. See [Code Search](docs/code-search.md) for environment filters, bounded excerpts and symptom matching. `environment` and `api` query the installed HellForge SDK through `SAGELIB_HELLFORGE_ROOT`; MCP exposes `get_environment` and `search_api` alongside the existing tools. HellForge 0.5 references distinguish plans, offline migration and runtime evidence.
 
 [中文](README.md) · [Skill Index](skills/README.md) · [Offline Field Query](docs/field-query-en.md)
 
@@ -9,6 +9,7 @@ A task-oriented collection of HellForge modding references and reusable source e
 | Task | Entry |
 | --- | --- |
 | Find implementation notes and troubleshooting cases | [Skill index](skills/README.md) |
+| Plan asset migration and the Shear case | [Resource assistant design](docs/resource-migration-assistant-plan.md) |
 | Stratagems, weapons, targeting, cameras and HUD | [Stratagem skill](skills/helldivers2-hellforge-stratagem/SKILL.md) |
 | Equipment modules without occupying the backpack slot | [Module skill](skills/helldivers2-hellforge-modules/SKILL.md) |
 | BSL Lua, MDL migration and HUD compatibility | [Lua mod skill](skills/helldivers2-lua-mod/SKILL.md) |

@@ -1,0 +1,46 @@
+{
+  "schema": "sagelib.migration-project.draft-1",
+  "state": "target-declarations-found",
+  "displayName": "切变迁移研究",
+  "candidateName": "LAS-22 Shear",
+  "identityConfirmedAgainstSource": false,
+  "source": {
+    "kind": "local-steam",
+    "appId": "553850",
+    "gameBuild": null,
+    "depotManifest": null
+  },
+  "target": {
+    "framework": "0.5.0-beta",
+    "appCommit": "806685d8",
+    "engine": "0.1.58",
+    "engineCommit": "2436b974",
+    "sdk": 20,
+    "gameBuild": "25480438"
+  },
+  "targetDeclarations": {
+    "item": "0x7DE53646",
+    "entity": "0x7E3145A5BAA4B948",
+    "sharedDamageType": 501,
+    "damageSharedWith": ["LAS-5 Scythe"],
+    "evidence": "app/sdk/hellforge_content.h",
+    "status": "declared-only"
+  },
+  "selection": {
+    "strategy": "inspect-target-prototype-first",
+    "privatePrefix": "opfimiss/shear",
+    "gameplayAdapter": null
+  },
+  "blockingIssues": [
+    "Confirm source weapon identity and source build",
+    "Inspect target entity and resource availability",
+    "Build the source dependency graph and behavior comparison"
+  ],
+  "verification": {
+    "sourceDecoded": false,
+    "assetsBuilt": false,
+    "codeBuilt": false,
+    "singlePlayer": false,
+    "multiplayer": false
+  }
+}

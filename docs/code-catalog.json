@@ -14,7 +14,8 @@
       ],
       "paths": [
         "skills/helldivers2-lua-mod/references/MDL_TO_HELLFORGE.md",
-        "skills/helldivers2-lua-mod/assets/mdl-hellforge/pixel_adapter.lua"
+        "skills/helldivers2-lua-mod/assets/mdl-hellforge/pixel_adapter.lua",
+        "skills/helldivers2-lua-mod/assets/mdl-hellforge/pixel_hud.c"
       ],
       "framework": [
         "0.4"
@@ -30,7 +31,7 @@
         "bridge"
       ],
       "status": "offline-checked",
-      "notes": "私有桥案例；不提供完整 Data Hub，像素 HUD 本轮显示未实测。",
+      "notes": "像素 HUD 已合并共享入口并加入独立只读原生桥，独立回退与绘图模拟通过；不提供完整 Data Hub，未实机验证。",
       "symptoms": [
         "ds2_hud: loaded",
         "Frame driver ready",
@@ -625,6 +626,39 @@
       ]
     },
     {
+      "id": "sdk-query",
+      "title": "本机 HellForge SDK 接口与代码快速查询",
+      "aliases": ["search_api", "get_environment", "SDK20", "查接口", "代码检索", "精确符号", "环境识别"],
+      "paths": ["docs/code-search.md", "code_library.py", "sdk_library.py", "mcp_server.py"],
+      "framework": ["0.4", "0.5"],
+      "sdk": [16, 20],
+      "game_builds": ["25480438"],
+      "runtime": ["tools"],
+      "status": "offline-checked",
+      "notes": "只读工具；环境从实际安装元数据读取。接口声明、内容宏与游戏运行效果是不同证据；离线检索不代表武器已经适配。",
+      "symptoms": ["找不到接口", "函数名错误", "旧偏移", "应用提交", "引擎提交"],
+      "checks": ["先environment核对目标，再api找真实符号。", "无命中保留未知，不猜函数或读任意游戏文件。"]
+    },
+    {
+      "id": "resource-assistant",
+      "title": "HellForge 资源迁移助手与切变实施方案",
+      "aliases": ["资源迁移助手", "官服素材", "切变", "Shear", "LAS22_SHEAR", "source: steam", "扫码重建"],
+      "paths": [
+        "docs/resource-migration-assistant-plan.md",
+        "docs/shear-migration-walkthrough.md",
+        "docs/examples/shear-project.json",
+        "skills/helldivers2-hellforge-stratagem/references/official-content-backport.md"
+      ],
+      "framework": ["0.5"],
+      "sdk": [20],
+      "game_builds": ["25480438"],
+      "runtime": ["assets", "tools"],
+      "status": "migration-plan",
+      "notes": "完整迁移助手仍为方案；切变只确认目标SDK候选编号，尚未提取素材或生成武器。光学包Steam重建路径已有成功经验，不外推切变玩法已兼容。",
+      "symptoms": ["二维码问号", "资源缺失", "共享伤害", "新模型旧组件"],
+      "checks": ["先核对目标预留与来源真实身份，再分析依赖和行为差异。", "固定来源构建，私有复制共享伤害，预览与手持分别验收。"]
+    },
+    {
       "id": "migration05",
       "title": "HellForge0.5固定目标迁移",
       "aliases": [
@@ -636,7 +670,8 @@
         "BSL"
       ],
       "paths": [
-        "skills/helldivers2-hellforge-stratagem/references/hellforge05-migration.md"
+        "skills/helldivers2-hellforge-stratagem/references/hellforge05-migration.md",
+        "skills/helldivers2-hellforge-stratagem/references/hellforge05-current-checklist.md"
       ],
       "framework": [
         "0.4",
@@ -655,8 +690,8 @@
         "bridge",
         "assets"
       ],
-      "status": "migration-plan",
-      "notes": "固定a4898611的0.5评估；未安装升级，未进行0.5实测。",
+      "status": "offline-migrated-runtime-pending",
+      "notes": "2026-12-09已迁至本机0.5.0-beta 806685d8/SDK20/build25480438。39个启用项无不支持项，11个源码MOD构建、7份资源规格预构建、定向检查通过。Treasure Radar使用Chef/Bingus桥，未启用独立Chef Loader。未启动游戏或联机实测。资源迁移工具仍为设计方案。",
       "symptoms": [
         "升级0.5",
         "SDK16",
@@ -670,51 +705,128 @@
     {
       "id": "frost-control",
       "title": "寒霜减速、冻结与速度还原",
-      "aliases": ["急冻", "寒霜", "冻结", "减速", "冻伤", "frost", "frost_speed_apply", "frost_bind"],
+      "aliases": [
+        "急冻",
+        "寒霜",
+        "冻结",
+        "减速",
+        "冻伤",
+        "frost",
+        "frost_speed_apply",
+        "frost_bind"
+      ],
       "paths": [
         "skills/helldivers2-hellforge-stratagem/references/frost-control.md",
         "skills/helldivers2-hellforge-stratagem/assets/frost/frost.h"
       ],
-      "framework": ["0.4"],
-      "sdk": [16],
-      "game_builds": ["25480438"],
-      "runtime": ["native", "BSL"],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native",
+        "BSL"
+      ],
       "status": "user-confirmed",
       "notes": "2026-12-06用户确认急冻减速、冻结已正常；不包含同轮新的军械库预览修改。",
-      "symptoms": ["不能减速", "冻结不生效", "状态实例", "自动射击复制失败"],
-      "checks": ["组件查询传实体资源编号而非物品短编号。", "同时处理原生速度倍率和设值；只还原本武器占有的倍率与状态计时器。"]
+      "symptoms": [
+        "不能减速",
+        "冻结不生效",
+        "状态实例",
+        "自动射击复制失败"
+      ],
+      "checks": [
+        "组件查询传实体资源编号而非物品短编号。",
+        "同时处理原生速度倍率和设值；只还原本武器占有的倍率与状态计时器。"
+      ]
     },
     {
       "id": "gravity-lifecycle",
       "title": "黑洞、视点引力队列与生命周期",
-      "aliases": ["奇点", "黑洞", "引力", "视点", "gravity", "singularity_tick", "gravity_move_bounded"],
+      "aliases": [
+        "奇点",
+        "黑洞",
+        "引力",
+        "视点",
+        "gravity",
+        "singularity_tick",
+        "gravity_move_bounded"
+      ],
       "paths": [
         "skills/helldivers2-hellforge-stratagem/references/gravity-lifecycle.md",
         "skills/helldivers2-hellforge-stratagem/assets/singularity/runtime/singularity.h",
         "skills/helldivers2-hellforge-stratagem/assets/singularity/README.md"
       ],
-      "framework": ["0.4"],
-      "sdk": [16],
-      "game_builds": ["25480438"],
-      "runtime": ["native", "BSL"],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native",
+        "BSL"
+      ],
       "status": "offline-checked",
       "notes": "0.10.9身份、队列边界、逐帧缓存及生命周期修补；未做游戏压力或帧率测量。",
-      "symptoms": ["拉不动", "失效目标", "黑洞不消失", "后排目标不处理", "NaN"],
-      "checks": ["移动队列合并和消费都核对完整目标身份，管理器消失清缓存。", "生成前预留跟踪槽，同帧共享身份/位置核验，轮转有界预算，过期任务有限重试。"]
+      "symptoms": [
+        "拉不动",
+        "失效目标",
+        "黑洞不消失",
+        "后排目标不处理",
+        "NaN"
+      ],
+      "checks": [
+        "移动队列合并和消费都核对完整目标身份，管理器消失清缓存。",
+        "生成前预留跟踪槽，同帧共享身份/位置核验，轮转有界预算，过期任务有限重试。"
+      ]
     },
     {
       "id": "firing-range-combat",
       "title": "舰船训练场特殊武器兼容",
-      "aliases": ["实弹训练场", "奇点特效不显示", "疫幕不传播", "FIRING_RANGE_COMBAT_GUARD_V1", "field_combat_active"],
-      "paths": ["skills/helldivers2-hellforge-stratagem/references/firing-range-combat.md", "skills/helldivers2-hellforge-stratagem/assets/firing-range-combat/coop_guards.h"],
-      "framework": ["0.4"],
-      "sdk": [16],
-      "game_builds": ["25480438"],
-      "runtime": ["native", "BSL"],
+      "aliases": [
+        "实弹训练场",
+        "奇点特效不显示",
+        "疫幕不传播",
+        "FIRING_RANGE_COMBAT_GUARD_V1",
+        "field_combat_active"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/firing-range-combat.md",
+        "skills/helldivers2-hellforge-stratagem/assets/firing-range-combat/coop_guards.h"
+      ],
+      "framework": [
+        "0.4"
+      ],
+      "sdk": [
+        16
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native",
+        "BSL"
+      ],
       "status": "offline-checked",
       "notes": "0.11.8使用训练场原有战斗guard发放本地角色750ms租期，不伪造全局任务状态；未实测。",
-      "symptoms": ["训练场特效失效", "传播失效", "HF_STATE_SHIP"],
-      "checks": ["同时核对持续更新、发射门禁、伤害回调及Lua位移消费端。", "不放开整艘船的玩法或取消联机主机权威。"]
+      "symptoms": [
+        "训练场特效失效",
+        "传播失效",
+        "HF_STATE_SHIP"
+      ],
+      "checks": [
+        "同时核对持续更新、发射门禁、伤害回调及Lua位移消费端。",
+        "不放开整艘船的玩法或取消联机主机权威。"
+      ]
     },
     {
       "id": "fault-isolation",

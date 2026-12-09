@@ -10,6 +10,8 @@
 | --- | --- |
 | 按问题找代码、案例或迁移记录 | [Skill 分类索引](skills/README.md) |
 | 按症状检索、过滤环境、读取代码片段 | [CLI 与 MCP 代码查询](docs/code-search.md) |
+| 查询本机 SDK 接口、版本和内容编号 | [本机接口查询](docs/code-search.md#直接找本机接口) |
+| 迁移官服素材、规划切变武器适配 | [资源迁移助手方案](docs/resource-migration-assistant-plan.md) |
 | 新增战备、武器、锁定、镜头和 HUD | [战略配备 Skill](skills/helldivers2-hellforge-stratagem/SKILL.md) |
 | 不占背包槽的迷彩、外骨骼等模块 | [装备模块 Skill](skills/helldivers2-hellforge-modules/SKILL.md) |
 | BSL Lua、MDL 迁移和 HUD 兼容 | [Lua MOD Skill](skills/helldivers2-lua-mod/SKILL.md) |
