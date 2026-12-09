@@ -1,0 +1,267 @@
+--- a/native/mod-loader/hellforge_modloader.c
++++ b/native/mod-loader/hellforge_modloader.c
+@@ -461,6 +461,8 @@
+     if (stride != NULL) *stride = 0;
+     uintptr_t region = g_region;
+     const Component* c = LastComponentNamed(name);
++    if (region && !c && name && !strcmp(name,"WeaponAssistedReloadComponentData"))
++        return RegisteredRecord(&(const Component){.index=60},resource,stride);
+     if (region == 0 || c == NULL) return 0;
+     uintptr_t own = RegisteredRecord(c, resource, stride); /* a weapon a mod added: its own record, in HellForge's table */
+     if (own != 0) return own;
+--- a/native/mod-loader/registry.c
++++ b/native/mod-loader/registry.c
+@@ -130,7 +130,9 @@
+     {166, 8}, {168, 8}, {169, 10}, {173, 10}, {176, 16}, {179, 8}, {186, 6}, {187, 4}, {190, 80}, {195, 8}, {199, 16},
+     {201, 2}, {202, 6}, {204, 20}, {205, 16}, {215, 2}, {216, 4}, {219, 18}, {221, 12}, {222, 4}, {228, 4}, {229, 12},
+     {242, 64}, {245, 18}, {246, 12}, {251, 6}, {252, 6}, {258, 10}, {264, 6}, {265, 20}, {267, 18}, {272, 6}, {281, 4},
+-    {291, 8}, {293, 4}, {300, 36}, {301, 16}, {308, 4}, {313, 10}, {314, 12}, {317, 6}, {320, 20}, {323, 20}};
++    {291, 8}, {293, 4}, {300, 36}, {301, 16}, {308, 4}, {313, 10}, {314, 12}, {317, 6}, {320, 20}, {323, 20},
++    /* SH-51's reviewed native two-slot index; recognition, not growth. */
++    {194, 2}};
+ 
+ #include "component_sizes.h" /* kComponentShapes: every table's slots, records and record size (ComponentStride) */
+ 
+@@ -1002,7 +1004,8 @@
+     if (owned != NULL) return owned;
+     if (g_ownedCount >= REG_MAX_OWNED) return NULL;
+     uint32_t bytes;
+-    memcpy(&bytes, table - 12, 4); /* the table's size after its 28-byte header */
++    if (!stride || SafeRead((uintptr_t)table-12,&bytes,4) ||
++        bytes<(uint64_t)slots*16 || bytes>64u*1024u*1024u) return NULL;
+     uint32_t recordBytes = bytes > slots * 16u ? bytes - slots * 16u : 0;
+     uint32_t first = (recordBytes + stride - 1) / stride; /* the first record index after every vanilla byte */
+     /* address space for RegRoom() records after the vanilla ones; pages committed as records are added (OwnRecord): an
+@@ -1014,7 +1017,9 @@
+     uint8_t* copy = (uint8_t*)VirtualAlloc(NULL, size, MEM_RESERVE, PAGE_READWRITE);
+     if (copy == NULL) return NULL;
+     if (VirtualAlloc(copy, vanillaBytes, MEM_COMMIT, PAGE_READWRITE) == NULL) { VirtualFree(copy, 0, MEM_RELEASE); return NULL; }
+-    memcpy(copy, table - 32, 32 + (size_t)bytes);
++    if (SafeRead((uintptr_t)table-32,copy,32+(size_t)bytes)) {
++        VirtualFree(copy,0,MEM_RELEASE);return NULL;
++    }
+     owned = &g_owned[g_ownedCount++];
+     *owned = (OwnedTable){c, stride, first, first, first + room, copy + 32, table, bytes};
+     SetStatePointer(state, REG_TABLES + 8 * c, owned->index);
+--- a/native/mod-loader/table_growth.c
++++ b/native/mod-loader/table_growth.c
+@@ -27,6 +27,9 @@
+     GROW_RECORD_FIELD,       /* 16 * S + k: where a field k bytes into record 0 is (k the constant's divisor) */
+     GROW_IMUL8,              /* a product the compiler made of a lea and a shift (`lea eax,[rdx+rdx*4]; shl eax,2`), 5 or 6
+                               * bytes rewritten as a whole: imul eax,edx,S (S below 128) and nops */
++    GROW_TAIL_RAX32,         /* same-size 11-byte record multiply + index-base add */
++    GROW_TAIL_R9,            /* same-size 14-byte record multiply + indexed LEA */
++    GROW_TAIL_INDEX4,        /* add rax,16*S; lea rax,[r10+rax*4] -> one disp32 LEA */
+ };
+ 
+ /* The u64 magic number of division by d: x / d == (x * m) >> (64 + shift) for every 64-bit x, with m below 2^64 and the
+@@ -101,6 +104,7 @@
+     uint8_t length, immOffset, immSize;
+     uint8_t original[15];
+     uint64_t value;
++    uint8_t replacement[15]; /* immSize 0: a reviewed whole instruction sequence */
+ } GrowthPatch;
+ 
+ /* Pauses every thread of this process but this one (up to `capacity`, their handles into `paused`); how many. */
+@@ -163,7 +167,8 @@
+     {
+         uint8_t now[15];
+         const GrowthPatch* p = &patches[i];
+-        if (p->length == 0 || p->length > 15 || p->immOffset + p->immSize > p->length || !ImmediateFits(p->value, p->immSize) ||
++        if (p->length == 0 || p->length > 15 || p->immOffset + p->immSize > p->length ||
++            (p->immSize && !ImmediateFits(p->value, p->immSize)) ||
+             SafeRead(p->at, now, p->length) || memcmp(now, p->original, p->length) != 0)
+             return 0;
+     }
+@@ -177,8 +182,12 @@
+ static int WriteGrowthPaused(const GrowthPatch* patches, int count, const GrowthPointer* pointers, int pointerCount)
+ {
+     int written = 0;
+-    while (written < count && !PausedWrite(patches[written].at + patches[written].immOffset, &patches[written].value, patches[written].immSize))
++    while (written < count) {
++        const GrowthPatch* p=&patches[written];
++        if (PausedWrite(p->at+p->immOffset,p->immSize?(const void*)&p->value:p->replacement,
++            p->immSize?p->immSize:p->length)) break;
+         written++;
++    }
+     if (written < count) /* back to the reviewed bytes, before anything runs them half rewritten */
+     {
+         for (int i = 0; i < written; i++) PausedWrite(patches[i].at, patches[i].original, patches[i].length);
+@@ -205,7 +214,8 @@
+     int done = WriteGrowthPaused(patches, count, pointers, pointerCount);
+     ResumeThreads(paused, held);
+     if (!done) return 1;
+-    for (int i = 0; i < count; i++) NoteRewrite(patches[i].at + patches[i].immOffset, patches[i].immSize);
++    for (int i = 0; i < count; i++) NoteRewrite(patches[i].at + patches[i].immOffset,
++        patches[i].immSize?patches[i].immSize:patches[i].length);
+     return 0;
+ }
+ 
+@@ -242,6 +252,7 @@
+     uint32_t multipleOf; /* 16 * S / stride must be whole (1: any) */
+     uint8_t pow2;        /* a mask modulus: a power of two */
+     uint8_t magic64;     /* a u64 magic modulus: S must have one (Magic64) */
++    uint32_t sharedMagicDivisor; /* an inline lookup shares its magic register: preserve that value */
+ } GrowthRules;
+ 
+ /* Whether the rules allow a table of s slots. */
+@@ -249,6 +260,11 @@
+ {
+     uint64_t magic;
+     uint32_t shift;
++    if (rules->sharedMagicDivisor) {
++        uint64_t original; uint32_t originalShift;
++        if (!Magic64(rules->sharedMagicDivisor,&original,&originalShift) ||
++            !Magic64(s,&magic,&shift) || magic!=original) return 0;
++    }
+     return !(rules->pow2 && (s & (s - 1)) != 0) && !(rules->multipleOf > 1 && s % rules->multipleOf != 0) &&
+         !(rules->magic64 && !Magic64(s, &magic, &shift));
+ }
+@@ -290,6 +306,26 @@
+ 
+ #include "table_growth_sites.h"
+ 
++/* The original pointer result is record*136 + table + 16*S. The record index
++ * and the expanded table are bounded below 2 GiB. Using EAX for the relative
++ * offset frees the byte needed for a 32-bit table displacement, with no branch
++ * relocation, trampoline or change in function length. */
++static int GrowthTailBytes(uint8_t formula,uint32_t slots,uint32_t stride,uint8_t* out)
++{
++    if (slots>0x7FFFFFFFu/16u) return 0;
++    const uint32_t offset=slots*16;
++    if (formula==GROW_TAIL_INDEX4 && stride==4) {
++        const uint8_t lea[]={0x49,0x8D,0x84,0x82,0,0,0,0};
++        memcpy(out,lea,sizeof lea);memcpy(out+4,&offset,4);return sizeof lea;
++    }
++    if (stride!=136) return 0;
++    static const uint8_t rax[]={0x69,0xC1,0x88,0,0,0,0x05,0,0,0,0};
++    static const uint8_t r9[]={0x69,0xC1,0x88,0,0,0,0x4D,0x8D,0x8C,0x03,0,0,0,0};
++    if (formula==GROW_TAIL_RAX32) {memcpy(out,rax,sizeof rax);memcpy(out+7,&offset,4);return sizeof rax;}
++    if (formula==GROW_TAIL_R9) {memcpy(out,r9,sizeof r9);memcpy(out+10,&offset,4);return sizeof r9;}
++    return 0;
++}
++
+ /* A table's rewrites from `from` slots (the size its code holds now: the reviewed bytes at its vanilla size, those with
+  * the immediate at `from` once grown) to `slots` (into `patches`, its count of them), at game.dll's base `game`; -1 when a
+  * formula has no value for either size. */
+@@ -298,6 +334,14 @@
+     for (int i = 0; i < t->count; i++)
+     {
+         const GrowthConstant* c = &kGrowthConstants[t->first + i];
++        if(c->formula==GROW_TAIL_RAX32 || c->formula==GROW_TAIL_R9 || c->formula==GROW_TAIL_INDEX4) {
++            GrowthPatch* p=&patches[i];
++            *p=(GrowthPatch){.at=game+c->rva,.length=c->length};
++            memcpy(p->original,c->bytes,c->length);
++            if (GrowthTailBytes(c->formula,slots,t->stride,p->replacement)!=c->length ||
++                (from!=t->slots && GrowthTailBytes(c->formula,from,t->stride,p->original)!=c->length)) return -1;
++            continue;
++        }
+         int ok, wasOk;
+         uint64_t value = GrowthValue(c->formula, slots, t->stride, t->records, c->divisor, &ok);
+         uint64_t was = GrowthValue(c->formula, from, t->stride, t->records, c->divisor, &wasOk);
+--- a/native/mod-loader/table_growth_sites.h
++++ b/native/mod-loader/table_growth_sites.h
+@@ -561,13 +561,13 @@
+     {0x50BCC7u, 5, 0, 5, GROW_IMUL8, 0u, {0x8d, 0x04, 0x52, 0x03, 0xc0}},
+     {0x50BD0Bu, 4, 3, 1, GROW_S, 0u, {0x41, 0x83, 0xf9, 0x06}},
+     {0x50BD04u, 3, 2, 1, GROW_S_MINUS_1, 0u, {0x83, 0xf8, 0x05}},
+-    {0x50BD23u, 4, 3, 1, GROW_INDEX_SCALED, 1u, {0x48, 0x83, 0xc0, 0x60}},
++    {0x50BD1Cu, 11, 0, 0, GROW_TAIL_RAX32, 0u, {0x48,0x69,0xC1,0x88,0,0,0,0x48,0x83,0xC0,0x60}},
+     {0x50BD58u, 10, 2, 8, GROW_MAGIC, 0u, {0x48, 0xb8, 0xab, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa}},
+     {0x50BD65u, 4, 3, 1, GROW_SHIFT, 0u, {0x48, 0xc1, 0xea, 0x02}},
+     {0x50BD69u, 5, 0, 5, GROW_IMUL8, 0u, {0x8d, 0x04, 0x52, 0x03, 0xc0}},
+     {0x50BDABu, 4, 3, 1, GROW_S, 0u, {0x41, 0x83, 0xfa, 0x06}},
+     {0x50BDA4u, 3, 2, 1, GROW_S_MINUS_1, 0u, {0x83, 0xf8, 0x05}},
+-    {0x50BDBDu, 4, 3, 1, GROW_INDEX_SCALED, 1u, {0x4d, 0x8d, 0x4b, 0x60}},
++    {0x50BDBDu, 14, 0, 0, GROW_TAIL_R9, 0u, {0x4D,0x8D,0x4B,0x60,0x48,0x69,0xC1,0x88,0,0,0,0x4C,0x03,0xC8}},
+     {0x50BE76u, 10, 2, 8, GROW_MAGIC65, 0u, {0x48, 0xb8, 0x13, 0xad, 0xb0, 0x39, 0x90, 0x68, 0x85, 0xcd}},
+     {0x50BE8Fu, 4, 3, 1, GROW_SHIFT65, 0u, {0x48, 0xc1, 0xe8, 0x07}},
+     {0x50BE93u, 6, 2, 4, GROW_S, 0u, {0x69, 0xc0, 0x8e, 0x00, 0x00, 0x00}},
+@@ -778,6 +778,59 @@
+     {0x5152EDu, 7, 3, 4, GROW_S, 0u, {0x41, 0x81, 0xfa, 0xc6, 0x01, 0x00, 0x00}},
+     {0x5152E4u, 5, 1, 4, GROW_S_MINUS_1, 0u, {0x3d, 0xc5, 0x01, 0x00, 0x00}},
+     {0x515302u, 7, 3, 4, GROW_INDEX_SCALED, 1u, {0x4d, 0x8d, 0x8b, 0x60, 0x1c, 0x00, 0x00}},
++/* LOCAL HF05 EXTRA TABLES */
++    {0x4F54CFu, 4, 3, 1, GROW_MASK, 0u, {0x41, 0x83, 0xe0, 0x0f}},
++    {0x4F5504u, 3, 2, 1, GROW_S_MINUS_1, 0u, {0x83, 0xf8, 0x0f}},
++    {0x4F550Bu, 4, 3, 1, GROW_S, 0u, {0x41, 0x83, 0xf9, 0x10}},
++    {0x4F551Cu, 8, 0, 0, GROW_TAIL_INDEX4, 0u, {0x48, 0x83, 0xc0, 0x40, 0x49, 0x8d, 0x04, 0x82}},
++    {0x510F36u, 10, 2, 8, GROW_MAGIC, 0u, {0x48, 0xb8, 0xc5, 0x4e, 0xec, 0xc4, 0x4e, 0xec, 0xc4, 0x4e}},
++    {0x510F43u, 4, 3, 1, GROW_SHIFT, 0u, {0x48, 0xc1, 0xea, 0x06}},
++    {0x510F47u, 6, 2, 4, GROW_S, 0u, {0x69, 0xc2, 0xd0, 0x00, 0x00, 0x00}},
++    {0x510FE8u, 10, 2, 8, GROW_MAGIC, 0u, {0x48, 0xb8, 0xc5, 0x4e, 0xec, 0xc4, 0x4e, 0xec, 0xc4, 0x4e}},
++    {0x510FF5u, 4, 3, 1, GROW_SHIFT, 0u, {0x48, 0xc1, 0xea, 0x06}},
++    {0x510FF9u, 6, 2, 4, GROW_S, 0u, {0x69, 0xc2, 0xd0, 0x00, 0x00, 0x00}},
++    {0x96944Bu, 10, 2, 8, GROW_MAGIC, 0u, {0x48, 0xb8, 0xc5, 0x4e, 0xec, 0xc4, 0x4e, 0xec, 0xc4, 0x4e}},
++    {0x969458u, 4, 3, 1, GROW_SHIFT, 0u, {0x48, 0xc1, 0xea, 0x06}},
++    {0x96945Cu, 6, 2, 4, GROW_S, 0u, {0x69, 0xc2, 0xd0, 0x00, 0x00, 0x00}},
++    {0x510F84u, 5, 1, 4, GROW_S_MINUS_1, 0u, {0x3d, 0xcf, 0x00, 0x00, 0x00}},
++    {0x510F8Du, 7, 3, 4, GROW_S, 0u, {0x41, 0x81, 0xf9, 0xd0, 0x00, 0x00, 0x00}},
++    {0x510FA9u, 6, 2, 4, GROW_INDEX_SCALED, 1u, {0x48, 0x05, 0x00, 0x0d, 0x00, 0x00}},
++    {0x511034u, 5, 1, 4, GROW_S_MINUS_1, 0u, {0x3d, 0xcf, 0x00, 0x00, 0x00}},
++    {0x51103Du, 7, 3, 4, GROW_S, 0u, {0x41, 0x81, 0xfa, 0xd0, 0x00, 0x00, 0x00}},
++    {0x511052u, 7, 3, 4, GROW_INDEX_SCALED, 1u, {0x4d, 0x8d, 0x8b, 0x00, 0x0d, 0x00, 0x00}},
++    {0x969494u, 5, 1, 4, GROW_S_MINUS_1, 0u, {0x3d, 0xcf, 0x00, 0x00, 0x00}},
++    {0x96949Du, 7, 3, 4, GROW_S, 0u, {0x41, 0x81, 0xf9, 0xd0, 0x00, 0x00, 0x00}},
++    {0x9694C2u, 7, 3, 4, GROW_INDEX_SCALED, 1u, {0x4c, 0x8d, 0x93, 0x00, 0x0d, 0x00, 0x00}},
++    {0x513D46u, 10, 2, 8, GROW_MAGIC, 0u, {0x48, 0xb8, 0xcd, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc}},
++    {0x513D53u, 4, 3, 1, GROW_SHIFT, 0u, {0x48, 0xc1, 0xea, 0x03}},
++    {0x513D57u, 5, 0, 5, GROW_IMUL8, 0u, {0x8d, 0x04, 0x92, 0x03, 0xc0}},
++    {0x513D94u, 3, 2, 1, GROW_S_MINUS_1, 0u, {0x83, 0xf8, 0x09}},
++    {0x513D9Bu, 4, 3, 1, GROW_S, 0u, {0x41, 0x83, 0xf9, 0x0a}},
++    {0x513DACu, 4, 3, 1, GROW_INDEX_SCALED, 8u, {0x48, 0x8d, 0x41, 0x14}},
++    {0x513DE8u, 10, 2, 8, GROW_MAGIC, 0u, {0x48, 0xb8, 0xcd, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc}},
++    {0x513DF5u, 4, 3, 1, GROW_SHIFT, 0u, {0x48, 0xc1, 0xea, 0x03}},
++    {0x513DF9u, 5, 0, 5, GROW_IMUL8, 0u, {0x8d, 0x04, 0x92, 0x03, 0xc0}},
++    {0x513E34u, 3, 2, 1, GROW_S_MINUS_1, 0u, {0x83, 0xf8, 0x09}},
++    {0x513E3Bu, 4, 3, 1, GROW_S, 0u, {0x41, 0x83, 0xfa, 0x0a}},
++    {0x513E4Du, 4, 3, 1, GROW_INDEX_SCALED, 8u, {0x4c, 0x8d, 0x49, 0x14}},
++    {0x8DADBAu, 10, 2, 8, GROW_MAGIC, 0u, {0x49, 0xb8, 0xcd, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc, 0xcc}},
++    {0x8DAE67u, 4, 3, 1, GROW_SHIFT, 0u, {0x48, 0xc1, 0xea, 0x03}},
++    {0x8DAE6Bu, 5, 0, 5, GROW_IMUL8, 0u, {0x8d, 0x04, 0x92, 0x03, 0xc0}},
++    {0x8DAEA8u, 3, 2, 1, GROW_S_MINUS_1, 0u, {0x83, 0xf8, 0x09}},
++    {0x8DAEAFu, 4, 3, 1, GROW_S, 0u, {0x41, 0x83, 0xf9, 0x0a}},
++    {0x8DB0E8u, 4, 3, 1, GROW_INDEX_SCALED, 8u, {0x48, 0x8d, 0x68, 0x14}},
++    {0x513E76u, 10, 2, 8, GROW_MAGIC, 0u, {0x48, 0xb8, 0xab, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa}},
++    {0x513E83u, 4, 3, 1, GROW_SHIFT, 0u, {0x48, 0xc1, 0xea, 0x03}},
++    {0x513E87u, 6, 0, 6, GROW_IMUL8, 0u, {0x8d, 0x04, 0x52, 0xc1, 0xe0, 0x02}},
++    {0x513EC4u, 3, 2, 1, GROW_S_MINUS_1, 0u, {0x83, 0xf8, 0x0b}},
++    {0x513ECBu, 4, 3, 1, GROW_S, 0u, {0x41, 0x83, 0xf9, 0x0c}},
++    {0x513EE0u, 6, 2, 4, GROW_INDEX_SCALED, 1u, {0x48, 0x05, 0xc0, 0x00, 0x00, 0x00}},
++    {0x513F18u, 10, 2, 8, GROW_MAGIC, 0u, {0x48, 0xb8, 0xab, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa, 0xaa}},
++    {0x513F25u, 4, 3, 1, GROW_SHIFT, 0u, {0x48, 0xc1, 0xea, 0x03}},
++    {0x513F29u, 6, 0, 6, GROW_IMUL8, 0u, {0x8d, 0x04, 0x52, 0xc1, 0xe0, 0x02}},
++    {0x513F64u, 3, 2, 1, GROW_S_MINUS_1, 0u, {0x83, 0xf8, 0x0b}},
++    {0x513F6Bu, 4, 3, 1, GROW_S, 0u, {0x41, 0x83, 0xfa, 0x0c}},
++    {0x513F7Du, 7, 3, 4, GROW_INDEX_SCALED, 1u, {0x4d, 0x8d, 0x8b, 0xc0, 0x00, 0x00, 0x00}},
+ };
+ static const GrowthTable kGrowthTables[] = {
+     {3, 0, 1122u, 561u, 544u, {4318u, 34u, 0, 1}, 0, 12}, /* TagComponentData */
+@@ -832,7 +885,7 @@
+     {246, 0, 12u, 7u, 56u, {127u, 1u, 0, 1}, 514, 9}, /* WeaponLinkedAmmoComponentData */
+     {247, 0, 38u, 19u, 76u, {127u, 19u, 0, 1}, 523, 12}, /* StickyComponentData */
+     {251, 0, 6u, 3u, 8u, {63u, 1u, 0, 1}, 535, 18}, /* TwoPointChainAttachTargetComponentData */
+-    {252, 0, 6u, 3u, 136u, {7u, 1u, 0, 1}, 553, 12}, /* TwoPointChainComponentData */
++    {252, 0, 6u, 3u, 136u, {127u, 1u, 0, 1}, 553, 12}, /* TwoPointChainComponentData; widened record displacements */
+     {255, 0, 142u, 72u, 360u, {134216130u, 1u, 0, 0}, 565, 8}, /* ExplosiveComponentData */
+     {258, 0, 10u, 6u, 752u, {127u, 1u, 0, 1}, 573, 9}, /* ThrowerComponentData */
+     {259, 0, 92u, 46u, 360u, {127u, 1u, 0, 0}, 582, 6}, /* ThrowableComponentData */
+@@ -854,4 +907,8 @@
+     {315, 0, 46u, 24u, 224u, {127u, 1u, 0, 0}, 746, 9}, /* SprayWeaponComponentData */
+     {321, GROWTH_PROTECTED_MATCH, 542u, 272u, 616u, {134207294u, 1u, 0, 1}, 755, 8}, /* ProjectileWeaponComponentData */
+     {322, 0, 454u, 227u, 104u, {134217727u, 1u, 0, 1}, 763, 12}, /* TargetAimConstraintComponentData */
++    {24, 0, 16u, 8u, 4u, {127u, 1u, 1, 0}, 775, 4},
++    {288, 0, 208u, 104u, 96u, {134217727u, 1u, 0, 1}, 779, 18},
++    {313, 0, 10u, 5u, 12u, {63u, 1u, 0, 1, 10u}, 797, 18},
++    {314, 0, 12u, 6u, 28u, {127u, 1u, 0, 1}, 815, 12},
+ };
+--- a/native/mod-loader/sdk_fields.h
++++ b/native/mod-loader/sdk_fields.h
+@@ -1418,6 +1418,7 @@
+     {"duration_7_multiplier", 46596, 4, HF_TYPE_F32, HF_APPLIES_NOW, REF_NONE},
+ };
+ static const SdkComponent kSdkComponents[] = {
++    {"WeaponAssistedReload", "WeaponAssistedReloadComponentData", 25480438u, 104u, NULL, 0, 0, 60},
+     {"ProjectileWeapon", "ProjectileWeaponComponentData", 25480438u, 616u, kSdkFieldsProjectileWeapon, 45, 0, 321},
+     {"WeaponData", "WeaponDataComponentData", 25480438u, 1232u, kSdkFieldsWeaponData, 21, 0, 236},
+     {"WeaponMagazine", "WeaponMagazineComponentData", 25480438u, 160u, kSdkFieldsWeaponMagazine, 9, 0, 5},

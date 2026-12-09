@@ -21,6 +21,7 @@
 | MDL 到 BSL/HellForge；Data Hub、像素 HUD 和落地恢复越界 | [迁移记录](helldivers2-lua-mod/references/MDL_TO_HELLFORGE.md) · [桥接与保护源码](helldivers2-lua-mod/assets/mdl-hellforge/) |
 | 本机 SDK 声明、框架/引擎/构建区分，快速找真实函数 | [接口查询](../docs/code-search.md#直接找本机接口) |
 | HellForge 0.5 与其他 MOD 的迁移记录和待实测项目 | [0.5 迁移研究](helldivers2-hellforge-stratagem/references/hellforge05-migration.md) · [当前清单](helldivers2-hellforge-stratagem/references/hellforge05-current-checklist.md) |
+| 0.5搬移玩家布局、弹链背包／机甲组件表满、编辑器动态中文与训练场 | [运行补修](helldivers2-hellforge-stratagem/references/hellforge05-runtime-repairs.md) |
 | 官服素材迁移、切变案例、依赖图与工具设计 | [资源迁移助手方案](../docs/resource-migration-assistant-plan.md) · [切变实施步骤](../docs/shear-migration-walkthrough.md) |
 | 原生注册、载荷、行为和构建 | [实现与注册](helldivers2-hellforge-stratagem/references/implementation.md) |
 | 零次数、共享组件未知、小表满与延迟字段失败 | [注册失败分层](helldivers2-hellforge-stratagem/references/registration-failures.md) |

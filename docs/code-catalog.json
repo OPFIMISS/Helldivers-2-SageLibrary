@@ -671,7 +671,9 @@
       ],
       "paths": [
         "skills/helldivers2-hellforge-stratagem/references/hellforge05-migration.md",
-        "skills/helldivers2-hellforge-stratagem/references/hellforge05-current-checklist.md"
+        "skills/helldivers2-hellforge-stratagem/references/hellforge05-current-checklist.md",
+        "skills/helldivers2-hellforge-stratagem/references/hellforge05-runtime-repairs.md",
+        "skills/helldivers2-hellforge-stratagem/assets/hellforge05-runtime"
       ],
       "framework": [
         "0.4",
@@ -691,7 +693,7 @@
         "assets"
       ],
       "status": "offline-migrated-runtime-pending",
-      "notes": "2026-12-09已迁至本机0.5.0-beta 806685d8/SDK20/build25480438。39个启用项无不支持项，11个源码MOD构建、7份资源规格预构建、定向检查通过。Treasure Radar使用Chef/Bingus桥，未启用独立Chef Loader。未启动游戏或联机实测。资源迁移工具仍为设计方案。",
+      "notes": "2026-12-10补修玩家／定制服装搬移布局及组件24/252/288/313/314容量，修正Apex辅助换弹记录查询、BFV、光学武备和训练场实际Lua封包。编辑器F6及动态中文已部署。原生查询和定向离线检查通过，未启动游戏或联机实测。资源迁移工具仍为设计方案。",
       "symptoms": [
         "升级0.5",
         "SDK16",
