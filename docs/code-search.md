@@ -1,5 +1,7 @@
 # 代码与故障检索
 
+HellForge 0.5出现“战备能注册，但轮盘、跳包、背包识别和像素HUD同时失效”时，先读[运行布局迁移](hellforge05-runtime-layout.md)，区分玩家/实体读取失败与Lua绘图失败。该页同时记录组件252与护盾194的真实限制。
+
 `code_library.py` 用 Python 标准库和 SQLite FTS5 检索本仓库，不需要联网、代理或游戏运行。首次查询建立 `.sagelib/code.sqlite3`；之后仅根据文件时间和大小判断是否更新，不扫描游戏、不计算资源哈希。缓存不上传 Git。
 
 ## 使用
