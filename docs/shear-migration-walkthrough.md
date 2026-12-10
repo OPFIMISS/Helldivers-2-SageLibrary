@@ -1,6 +1,6 @@
 # 把“切变”带到 HellForge：完整实施案例
 
-2026-12-10 已从目标档案找到切变 unit/physics，完成独立中文候选的代码编译、模型补丁构建与本机安装，MOD ID 为 `opfimiss.migration-shear`。尚未在游戏内测试。
+2026-12-11 用户确认切变音效、过热射击和军械库整枪模型显示正常，MOD ID 为 `opfimiss.migration-shear`。完整原生实体、资源依赖和后端目录分离的实现见[切变复盘](../skills/helldivers2-hellforge-stratagem/references/shear-native-preview.md)。下文保留早期候选阶段的过程与限制，不代表最终实现；其他武器的预览尚未修复。
 
 本文保留逐步适配方案，并在末尾记录实际产物与问题。查询依据为本机 HellForge 0.5.0-beta / SDK20 / build25480438；应用提交806685d8，引擎提交2436b974。官服数值与特殊机制仍需从实际安装数据确认，不能用宣传名称直接推断。
 
