@@ -1,5 +1,13 @@
 # 寒霜减速与冻结
 
+## HellForge 0.5 / SDK 20，构建 25480438
+
+冰华的直击与终点是两个事件。贯穿后，爆炸点可能已离开命中位置，不能只从爆炸中心反查直击对象。先进智能战备 `src/gameplay/ice_cannon.h` 的 `ice_damage_event` 识别私有伤害、弹型或来源实体，使用 `bio_cryo_common.h::bio_hit_identity` 核实实体、单位和阵营，再调用 `frost_force_freeze`。`ice_tick` 单独处理终点和残留区域。不要把敌方命中判断绑到电弧索敌名单。
+
+`ice_network.h::ice_explosion` 对照每档注册返回值，不把首项加档位当实际 ID。`rocket_blast_id(逻辑基址 + 档位)` 与 `rocket_blast_id(逻辑基址) + 档位` 在分配不连续时不同。清剿打击的 `tech_request_blast_as` 应先查 SDK 的 `hf_fn_RequestExplosion`，不能用旧入口字节判断 SDK 回调是否可用。原始地址调用仍须匹配构建和签名。日志中的请求、入队和原生封洞事件分开判断。
+
+`hud/frost_view.lua` 不再覆盖所有材质槽，冻结外观由独立霜雾表现，离开视野预算、解冻或单位消失时回收。`hud/ice_cannon_view.lua` 读取区域年龄，联机晚到的区域不重播开场。模拟 `__liuli_frost_poll(0)` 必须同时返回毫秒时间和房主权限；只返回时间会跳过移动和动画。旧版实测结论不涵盖这些新改动。
+
 环境是HellForge0.4、SDK16、构建25480438。2026-12-06用户明确确认急冻步枪的减速、冻结“已经完美生效”。这不代表新军械库预览或引力修改也已实测。
 
 ## 生效链路

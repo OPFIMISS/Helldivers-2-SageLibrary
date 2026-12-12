@@ -1,4 +1,16 @@
-# HellForge 0.4 原生模组的常驻 Lua HUD
+# HellForge 原生模组的常驻 Lua HUD
+
+## 0.5 / SDK 20，构建 25480438
+
+像素 HUD 的 `hellforge_adapter.lua::bridge` 优先选 `__liuli_pixel_equipment`，其次为独立 `__pixelhf_equipment`。先确认实际走哪条分支。先进智能战备 `src/hud/optical_hud.h::pixel_lua_equipment` 在原 13 个返回值后追加当前装填、储备、热量、逐发标志。旧桥没有这些值时保留网络字段；零是有效读数。复合兵装继续使用自己的热量或背包存量。
+
+先用实体映射找实例，并校验描述符身份。`hellforge_globals.h` 的 `HfWeaponMagazines` 是 12 字节行，`HfWeaponRoundsManager` 是 20 字节行。热量上限和实时热量不同；切割者穿戴背包时需要读取 `WeaponHeatRecord` 的私有副本。热量行布局依据该构建的 `cutter.h::cutter_tick` 同类读取，升级后重新核对。
+
+训练场 `Source/345f422a39108b82.lua` 的 `step_teleport` 依赖有效角色坐标。超时必须在 `update` 外层独立执行，不要等角色可读才撤黑幕。`7a547ddfb5b8432b.lua` 的 `finish` 重复调用不能每帧延后结束。若画面恢复但没有场景，继续检查场景资源、角色位置和传送返回值。
+
+两者实际加载 `data/9ba626afa44a3aa3.patch_0`。像素适配器嵌在 `8b0261eab0e32a48` 内；只改松散文件不生效。重建保留其他资源、外部 GPU 和流数据，按 Lua 记录长度读取正文，末尾 NUL 不计入正文。不要把旧版源码覆盖进新版包。
+
+## 0.4 历史记录
 
 2026-11-28用户再次确认火箭筒中文点阵面板、像素字体、左上布局与部位锁定框效果很好。
 原生世界点投影、16×16汉字离线生成与复用示例见[飞矛锁定与火箭HUD](native-spear-rockets.md)。
