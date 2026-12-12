@@ -2,6 +2,20 @@
 
 记录日期为2026-12-11。目标为 HellForge 0.5 / SDK20 / 游戏构建25480438，应用源码806685d8，引擎发行提交2436b974。独立切变MOD为 `opfimiss.migration-shear` 0.1.6。
 
+## IW Field Visuals 1.9.1 Tide：全部主手恢复（2026-12-13）
+
+用户确认 1.9.1 修复全部主手，包括 ION-22 潮汐。组合为 HellForge 0.5 / SDK20 / 25480438、Field Support 0.12.6，IW 在本体上方。不要叠加旧版 1.4 或失败的 1.5-test；1.4 和 1.9.1 的清单 ID 都是 `local.iw-field-visuals-v13`。旧试修放大包围盒并重命名材质后仍只显示附件。
+
+### 潮汐需要比对两条 Unit
+
+在 `mods/IW-Field-Visuals-1.9.1/data/9ba626afa44a3aa3.patch_0` 中找到七条 Unit，对应六种外观。运行日志 `liuli/field_support/ions/tide` 指向 `a8bd18692780ec48`；额外一条 `fc15ad5df4158f4a` 不出现在该注册日志中。两条主记录均为 8432 字节，GPU 段均为 3885542 字节且逐字节相同。主记录只有 `0x20..0x27` 八个字节不同：前者的状态机引用为 `eea5e3cef1e12c14`，后者为零。`c51f160470b34ae3.patch_0` 只有前者，不能对所有归档一律清空状态机。字段依据：`development/Field-Support-0.4/research/package-probe/CodWeaponAssets.cs` 的 `RepairPreviews` 对 +0x20 读取 `ResourceTypes.StateMachine`。
+
+复查时用 `hd2_archive.read_archive` 分别读归档与配套 GPU 文件，按 `(0xe0a48d0be9a7453f, 完整ID)` 取 `(main,gpu)`。先检查同几何的第二个资源键，再比较主记录差异、状态机、材质表和骨架。不要仅搜索战备注册的 ID，也不要把潮汐的第二个 ID 套给其他模型。实测通过的是整个包，尚未拆包验证第二条记录或零状态机单独是否足够。
+
+### 材质和来源
+
+群友说明来源为 H3VR 模组；旧 GMOD 转换记录不能当作此包的生成过程。`hellforge-data.json` 包含材质 `7712ee7808e0ec50`、五张 `DCM80.png` 至 `DCM84.png`（BC1 albedo）、共用 `normal.png`（BC5）及 `mra.png`（RGBA8）。成品材质的父引用和底色、法线、MRA 纹理 ID 与配方对应；不能仅据外观认定是贴花通道。不提交第三方贴图、模型或游戏资源。
+
 ## ARX-35 视点：手持正常、军械库仅剩附件（2026-12-13）
 
 HellForge 0.5 / SDK20 / 25480438，先进智能战备 0.12.6。用户截图确认 ARX-35 卡片和右侧大预览都能显示主体。截图同页仍有仅显示附件的卡片，不能据此判定六件全部通过，也没有单独验证瞄具贴合或停用补丁后的结果。
