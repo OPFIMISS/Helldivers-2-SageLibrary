@@ -5,6 +5,8 @@ description: 为 HellForge 0.4 / SDK 16 制作原创武器和背包的资源补�
 
 # HellForge 0.4 原创模型
 
+H3VR / Unity 资源包与冰华实测见 [XVD 转换与原生绑定](references/h3vr-xvd.md)（0.5 / SDK20）。
+
 GMod 工坊的 COD13 武器下载、GMA/MDL/VVD/VTX 转换、原生枪口与骨架绑定，
 以及军械库模型缺失和后加载占位覆盖的处理见
 [GMod 武器转换](references/gmod-cod-weapon-conversion.md)。原创转换脚本随专题提供，商业模型不上传。

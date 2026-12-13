@@ -585,6 +585,24 @@
       ]
     },
     {
+      "id": "h3vr-xvd",
+      "title": "H3VR Unity 模型转换与冰华原生外观",
+      "aliases": ["H3VR", "UnityPy", "XVD-1075", "冰华", "模型转换"],
+      "paths": [
+        "skills/helldivers2-hellforge04-assets/references/h3vr-xvd.md",
+        "skills/helldivers2-hellforge04-assets/assets/h3vr-xvd/base.py",
+        "skills/helldivers2-hellforge04-assets/assets/h3vr-xvd/export.py",
+        "skills/helldivers2-hellforge04-assets/assets/h3vr-xvd/CodWeaponAssets.cs",
+        "skills/helldivers2-hellforge04-assets/assets/h3vr-xvd/Program.cs",
+        "skills/helldivers2-hellforge04-assets/assets/h3vr-xvd/Xvd.csproj"
+      ],
+      "framework": ["0.5"], "sdk": [20], "game_builds": ["25480438"],
+      "runtime": ["assets"], "status": "mixed-evidence",
+      "notes": "FieldSupport 0.12.9 用户实测；工具仅适用于该预制体与基底。",
+      "symptoms": ["模型散架", "模型覆盖原版"],
+      "checks": ["检查预制体变换、骨架、材质通道与私有依赖闭包。"]
+    },
+    {
       "id": "models",
       "title": "GMod/COD武器转换与军械库预览",
       "aliases": [
