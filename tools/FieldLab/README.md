@@ -36,3 +36,7 @@
 ## SageKit 前置库
 
 双击 SageKit.cmd 可运行独立模拟检查和官方 CLI 示例编译，随后显示本机战备的 SDK 依赖。不会覆盖战斗报告。命令行与建库说明见 [SDK 精确查询](../Helldivers-2-SageLibrary/docs/hellforge-index.md) 与 [SageKit](../Helldivers-2-SageLibrary/sagekit/README.md)。接口目录的 probe_only 表示运行时探针仍检查该入口，扫描没有看到直接使用。普通同名字段不再计为 API 调用。
+
+## 原生词条与炮塔定位
+
+双击 NovaReview.cmd 或在已复制的 FieldLab 目录运行 `python -X utf8 nova_review.py`。需要已建立本机资源索引与 SDK 结构索引。脚本将当前 Lua 候选名与原版炮塔骨架对照，并从最近 16 份战备日志中分别统计军械库条目、战备编号、自定义标签引用、原生特性读取与模型节点命中。结果写到 out/nova-review.md 和同名 JSON。只统计已有记录，不能代替屏幕显示与任务内行为验证。
