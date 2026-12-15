@@ -1,4 +1,4 @@
-"""Optional read-only MCP entry point using the official SDK 1.x."""
+"""Optional read-only MCP entry point using the official SDK."""
 
 import json
 import os
@@ -12,8 +12,8 @@ from sdk_library import search_api as sdk_search, environment as sdk_environment
 def main():
     try:
         from mcp.server.fastmcp import FastMCP
-    except (ImportError, ModuleNotFoundError) as error:
-        raise SystemExit('Install the supported MCP SDK: python -m pip install "mcp>=1.30,<2"') from error
+    except ImportError:
+        from mcp.server.mcpserver import MCPServer as FastMCP
 
     server = FastMCP("Helldivers 2 SageLibrary")
     game_root = os.environ.get("SAGELIB_GAME_ROOT")
@@ -41,7 +41,7 @@ def main():
     @server.tool()
     def search_code(query_text: str, limit: int = 8, framework: str = "",
                     runtime: str = "", status: str = "", sdk: int = 0,
-                    game_build: str = "") -> str:
+                    game_build: str = "", sources_only: bool = False) -> str:
         """Find HellForge/BSL code and cases, filtered by framework/runtime/evidence.
 
         Returns repository paths, anchors, excerpts and dependencies/verification notes.
@@ -49,7 +49,19 @@ def main():
         """
         return library_call(code_search, query_text=query_text, limit=limit,
                             framework=framework, runtime=runtime, status=status,
-                            sdk=sdk or None, game_build=game_build)
+                            sdk=sdk or None, game_build=game_build, sources_only=sources_only)
+
+    @server.tool()
+    def collect_task_sources(query_text: str, limit: int = 8, framework: str = "") -> str:
+        """Collect exact code excerpts, original paths and linked source for a coding task.
+
+        No migration assistant required. Optional installed SDK comes from
+        SAGELIB_HELLFORGE_ROOT. Reads files only; does not export or execute code.
+        """
+        from task_packet import collect
+        return library_call(collect, query=query_text, limit=limit,
+                            framework=framework or None,
+                            install=os.environ.get("SAGELIB_HELLFORGE_ROOT"))
 
     @server.tool()
     def get_environment() -> str:
@@ -73,7 +85,7 @@ def main():
         """Read a bounded source excerpt by repository path and symbol/heading text.
 
         Also returns related implementation paths and verification/dependency notes.
-        Only skills/docs text and the three indexed retrieval tools are allowed.
+        Only repository source and documentation are allowed; generated directories are excluded.
         This endpoint cannot read game files or arbitrary repository files.
         """
         return library_call(code_get, path=path, anchor=anchor, before=before, after=after)
@@ -85,6 +97,27 @@ def main():
         Suggestions are evidence candidates, not proof of the current failure's cause.
         """
         return library_call(code_diagnose, symptom=symptom, limit=limit, framework=framework)
+
+    @server.tool()
+    def hellforge_lookup(action: str, q: str = "", kind: str = "", unit: str = "",
+                         limit: int = 8, offset: int = 0, file: str = "", line: int = 1) -> str:
+        """Read the indexed local HellForge SDK, MOD source, game resources and skeletons.
+        Start with sdk for Clang signatures, struct layouts, comments, related types,
+        usage and MOD examples. Use q="HfApi.load_package", "游戏线程" or kind="kit".
+        Use needs with an installed MOD folder name to map its SDK dependencies to source lines.
+        Use compare for Wiki attack stats (e.g. q="火焰 推力>=5 拆毁>=10", kind="spray").
+        Use combat for Chinese mechanics and vanilla donors, audit for a read-only MOD
+        source scan (q=installed folder name), report for FieldLab offline tests and
+        historical runtime evidence. Use status for versions, find for a combined search,
+        symbol for definitions, refs
+        for literal uses, read with an indexed file and line, asset for names/IDs/archives,
+        bone with optional unit (e.g. LAS-98) and q (e.g. muzzle), links or used-by for
+        resource IDs. kind selects a symbol or asset type. Offsets are zero-based.
+        Candidate links are byte matches. Definitions and examples are not gameplay tests.
+        """
+        from hf import query as lookup
+        return library_call(lookup, action=action, q=q, kind=kind, unit=unit,
+                            limit=limit, offset=offset, file=file, line=line)
 
     server.run(transport="stdio")
 

@@ -2,25 +2,37 @@
 
 import argparse
 import json
+import os
 import re
 import sqlite3
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 CATALOG = "docs/code-catalog.json"
-SUFFIXES = {".md", ".h", ".c", ".cpp", ".cs", ".lua", ".py", ".json", ".patch"}
-TOOL_SOURCES = {"code_library.py", "sdk_library.py", "mcp_server.py"}
+SUFFIXES = {".md", ".h", ".c", ".cpp", ".cs", ".lua", ".py", ".json", ".patch", ".xaml", ".csproj", ".ps1"}
+TOOL_SOURCES = {"code_library.py", "sdk_library.py", "mcp_server.py", "task_packet.py", "hf.py", "sdk_contracts.py", "combat_library.py"}
+IGNORED = {".git", "bin", "obj", "cache", "output", "out", "before", "work", "node_modules", "__pycache__"}
 
 
 def topics(root=ROOT):
     return json.loads((Path(root) / CATALOG).read_text(encoding="utf-8"))["topics"]
 
 
+def belongs(relative, topic):
+    return any(relative == p or relative.startswith(p.rstrip("/") + "/") for p in topic["paths"])
+
+
 def source_files(root):
-    sources = [p for folder in ("skills", "docs")
-                  for p in (root / folder).rglob("*")
-                  if p.is_file() and p.resolve().is_relative_to(root) and p.suffix.lower() in SUFFIXES
-                  and p.relative_to(root).as_posix() != CATALOG]
+    sources = []
+    for folder in ("skills", "docs", "tools", "sagekit"):
+        for parent, dirs, files in os.walk(root / folder, followlinks=False):
+            dirs[:] = [d for d in dirs if d not in IGNORED and not (Path(parent) / d).is_symlink()]
+            for name in files:
+                p = Path(parent) / name
+                if (p.resolve().is_relative_to(root) and not p.is_symlink()
+                        and p.suffix.lower() in SUFFIXES and p.stat().st_size <= 2 * 1024 * 1024
+                        and p.relative_to(root).as_posix() != CATALOG):
+                    sources.append(p)
     sources.extend(root / p for p in TOOL_SOURCES
                    if (root / p).is_file() and (root / p).resolve().is_relative_to(root))
     return sorted(sources)
@@ -74,7 +86,7 @@ def open_index(root=ROOT):
             catalog = topics(root)
             for path in files:
                 relative = path.relative_to(root).as_posix()
-                assigned = [t for t in catalog if relative in t["paths"]]
+                assigned = [t for t in catalog if belongs(relative, t)]
                 aliases = " ".join(t["title"] + " " + " ".join(t["aliases"]) for t in assigned)
                 lines = path.read_text(encoding="utf-8-sig").splitlines()
                 for first, last, anchor in chunks(lines, path.suffix == ".md"):
@@ -97,7 +109,7 @@ def metadata(entry):
 
 
 def search_code(query_text, limit=8, framework=None, runtime=None, status=None, root=ROOT,
-                sdk=None, game_build=None):
+                sdk=None, game_build=None, sources_only=False):
     if not 1 <= limit <= 50:
         raise ValueError("limit must be between 1 and 50")
     terms = list(dict.fromkeys(tokens(query_text).split()))
@@ -114,6 +126,8 @@ def search_code(query_text, limit=8, framework=None, runtime=None, status=None, 
         con.close()
     matches = []
     for row in rows:
+        if sources_only and Path(row["path"]).suffix.lower() in {".md", ".json"}:
+            continue
         entries = [catalog[i] for i in json.loads(row["topic_ids"])]
         selected = [t for t in entries
                     if (not framework or framework in t["framework"])
@@ -151,9 +165,10 @@ def get_code(path, anchor="", before=8, after=60, root=ROOT):
     root = Path(root).resolve()
     target = (root / path).resolve()
     relative = target.relative_to(root).as_posix()
-    if ((not relative.startswith(("skills/", "docs/")) and relative not in TOOL_SOURCES)
-            or target.suffix.lower() not in SUFFIXES):
-        raise ValueError("Only skills/docs text and the three indexed tool sources are readable")
+    if ((not relative.startswith(("skills/", "docs/", "tools/", "sagekit/")) and relative not in TOOL_SOURCES)
+            or target.suffix.lower() not in SUFFIXES or any(p in IGNORED for p in Path(relative).parts)
+            or target.is_symlink()):
+        raise ValueError("Only repository source and documentation are readable; generated directories are excluded")
     if not 0 <= before <= 40 or not 1 <= after <= 160:
         raise ValueError("before must be 0..40 and after 1..160")
     lines = target.read_text(encoding="utf-8-sig").splitlines()
@@ -161,7 +176,7 @@ def get_code(path, anchor="", before=8, after=60, root=ROOT):
     if at is None:
         raise ValueError("Anchor not found; search again instead of using stale line numbers")
     first, last = max(0, at - before), min(len(lines), at + after)
-    associated = [t for t in topics(root) if relative in t["paths"]]
+    associated = [t for t in topics(root) if belongs(relative, t)]
     return {"path": relative, "anchor": anchor, "start_line": first + 1, "end_line": last,
             "code": "\n".join(f"{i + 1}: {lines[i]}" for i in range(first, last)),
             "truncated": first > 0 or last < len(lines),
@@ -199,6 +214,7 @@ def main():
     search.add_argument("--status")
     search.add_argument("--sdk", type=int)
     search.add_argument("--game-build")
+    search.add_argument("--sources", action="store_true", help="Return source code, excluding prose and JSON")
     get = sub.add_parser("get")
     get.add_argument("path")
     get.add_argument("--anchor", default="")
@@ -214,11 +230,21 @@ def main():
     api.add_argument("--docs", action="store_true")
     env = sub.add_parser("environment", help="Read installed framework/engine/build/SDK metadata")
     env.add_argument("--install")
+    packet = sub.add_parser("packet", help="Export exact source excerpts and original files for a task")
+    packet.add_argument("query")
+    packet.add_argument("--install")
+    packet.add_argument("--framework")
+    packet.add_argument("--limit", type=int, default=8)
+    packet.add_argument("--out", required=True)
     args = parser.parse_args()
     try:
         if args.command == "search":
             result = search_code(args.query, args.limit, args.framework, args.runtime, args.status,
-                                 sdk=args.sdk, game_build=args.game_build)
+                                 sdk=args.sdk, game_build=args.game_build, sources_only=args.sources)
+        elif args.command == "packet":
+            from task_packet import collect, export_packet
+            result = export_packet(collect(args.query, args.install, args.framework, args.limit),
+                                   args.out, args.install)
         elif args.command == "get":
             result = get_code(args.path, args.anchor, after=args.after)
         elif args.command == "diagnose":

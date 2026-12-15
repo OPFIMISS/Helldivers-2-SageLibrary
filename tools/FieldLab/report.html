@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FieldLab · 先进智能科技战备</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#172536;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+header{background:#12283c;color:#fff;padding:28px 0;border-top:4px solid #69dbb2}main,header>div{max-width:1200px;margin:auto;padding:0 24px}
+h1{margin:0;font-size:27px;letter-spacing:.4px}h2{font-size:19px;margin:25px 0 8px}header small{color:#aac8dc}
+small,.detail{font-size:13px;color:#526375;overflow-wrap:anywhere}small{display:block}nav{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
+nav a{flex:1;min-width:135px;text-decoration:none;color:#273b50;background:white;padding:14px 18px;border-radius:10px;border:1px solid #dae2ea}
+b{font-size:23px;display:block}section{background:#fff;border:1px solid #dce3e9;border-radius:10px;overflow:hidden}
+article{display:grid;grid-template-columns:88px minmax(180px,29%) 1fr;gap:12px;align-items:start;padding:12px 16px;border-bottom:1px solid #e8edf1}
+article:last-child{border:0}strong{font-weight:600;overflow-wrap:anywhere}.detail{margin:0;white-space:pre-wrap}
+mark{border-radius:5px;text-align:center;font-size:12px;padding:2px 5px;background:#edf1f6;color:#526375}
+.PASS{background:#d9f5e9;color:#146149}.SEEN{background:#e2f1ff;color:#135687}.WARN,.SKIP{background:#fff0ca;color:#875920}.FAIL{background:#ffe1dd;color:#922620}
+input[type=search]{padding:10px 12px;min-width:250px;flex:1;border:1px solid #afc1d0;border-radius:7px;font:inherit}
+.tools{display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:15px;background:#edf3f6}
+code{font:13px/1.5 Consolas,monospace;overflow-wrap:anywhere;white-space:pre-wrap}footer{padding:22px 0 50px}button{cursor:pointer;padding:7px 16px;background:#16384d;color:white;border:0;border-radius:6px}
+@media(max-width:720px){article{grid-template-columns:75px 1fr}article>:last-child{grid-column:1/-1}main,header>div{padding:0 12px}}
+</style>
+<header><div><h1>FieldLab　先进智能科技战备</h1><small id="info"></small></div></header>
+<main>
+<nav id="totals"></nav>
+<h2 id="tests">离线检查</h2><small id="source"></small><section id="offline"></section>
+<h2 id="evidence">会话证据</h2><small id="log"></small>
+<small>旧会话的异常会保留。蓝色表示日志中观察到了事件，未记录的项目单独列出。</small>
+<section id="runtime"></section>
+<h2 id="api">SDK 接口与组件</h2>
+<section><div class="tools"><input id="query" type="search" placeholder="搜索名称、字段或函数签名">
+<label><input id="used" type="checkbox"> 仅显示源码引用</label><span id="matches"></span></div>
+<div id="interfaces"></div><button id="more">加载更多</button></section>
+<footer><small>声明来自本机 SDK 头文件。引用位置由源码文本匹配得出，不能替代运行时结果。报告不含玩家名称或完整日志。</small></footer>
+</main>
+<script id="data" type="application/json">FIELDLAB_DATA</script>
+<script>
+const byId=id=>document.getElementById(id), data=JSON.parse(byId('data').textContent)
+const labels={PASS:'通过',FAIL:'失败',WAIT:'缺证据',SEEN:'已观察',INFO:'信息',WARN:'需关注',SKIP:'未运行'}
+function add(parent,tag,text,style=''){
+  const node=document.createElement(tag)
+  node.textContent=text
+  node.className=style
+  parent.append(node)
+  return node
+}
+byId('info').textContent='SDK '+data.sdk+'　·　游戏构建 '+data.build+'　·　'+data.time+(data.live?'　·　日志跟踪':'')
+byId('source').textContent=data.source
+byId('log').textContent=data.session || '未找到会话'
+function metric(href,value,title){
+  const node=add(byId('totals'),'a','')
+  node.href='#'+href
+  add(node,'b',value)
+  add(node,'small',title)
+}
+metric('tests',data.offline.length?data.offline.filter(row=>row.status==='PASS').length+' / '+data.offline.length:'—','离线通过')
+metric('evidence',data.runtime.filter(row=>['FAIL','WARN'].includes(row.status)).length,'会话异常与警告')
+metric('evidence',data.runtime.filter(row=>row.status==='WAIT').length,'缺少实机证据')
+metric('api',data.entries.length,'可检索声明')
+for(const group of ['offline','runtime']){
+  const section=byId(group)
+  if(!data[group].length) add(section,'article','本次未执行')
+  for(const row of data[group]){
+    const line=add(section,'article','')
+    add(line,'mark',labels[row.status],row.status)
+    const title=add(line,'strong',row.title)
+    if(row.seconds!=null) add(title,'small',row.seconds+' s')
+    add(line,'div',row.detail,'detail')
+  }
+}
+let limit=40
+function render(){
+  const term=byId('query').value.trim().toLowerCase()
+  const rows=data.entries.filter(entry=>(!byId('used').checked||entry.uses.length)&&
+    [entry.name,entry.kind,entry.signature,entry.note].join(' ').toLowerCase().includes(term))
+  byId('matches').textContent=rows.length+' 条'
+  const section=byId('interfaces')
+  section.replaceChildren()
+  for(const entry of rows.slice(0,limit)){
+    const line=add(section,'article','')
+    add(line,'mark',entry.kind)
+    const title=add(line,'strong',entry.name)
+    add(title,'small',entry.file+':'+entry.line)
+    const info=add(line,'div','')
+    add(info,'code',entry.signature)
+    if(entry.note) add(info,'small',entry.note)
+    if(entry.uses.length){
+      const details=add(info,'details','')
+      add(details,'summary','源码匹配 '+entry.uses.length+' 处')
+      add(details,'div',entry.uses.join('\n'),'detail')
+    }
+  }
+  byId('more').hidden=rows.length<=limit
+}
+byId('query').oninput=byId('used').onchange=()=>{limit=40;render()}
+byId('more').onclick=()=>{limit+=40;render()}
+render()
+if(data.live) setInterval(()=>{if(document.visibilityState==='visible'&&!byId('query').value&&!byId('used').checked&&document.activeElement===document.body) location.reload()},6000)
+</script>
+</html>

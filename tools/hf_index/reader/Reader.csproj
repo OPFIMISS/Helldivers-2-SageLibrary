@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <HFRoot Condition="'$(HFRoot)'==''">../../../../..</HFRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="HellForge.Core"><HintPath>$(HFRoot)/app/cli/HellForge.Core.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

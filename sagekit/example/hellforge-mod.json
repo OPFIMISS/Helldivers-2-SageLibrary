@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "sagekit.lifecycle-example",
+  "name": "SageKit Lifecycle Example",
+  "version": "0.1.0",
+  "description": "SDK20 lifecycle and mission timer example. Logs only.",
+  "gameplay": false,
+  "code": { "dll": "sage_example.dll", "sdk": 20 }
+}

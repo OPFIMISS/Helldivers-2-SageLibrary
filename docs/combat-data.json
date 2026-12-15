@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "wiki_version": "01.008.001",
+  "local_build": "25480438",
+  "profiles": [
+    {
+      "name": "AR-23P 穿甲“解放者”", "aliases": ["AR23P", "Liberator Penetrator", "穿甲解放者", "标准射弹", "中甲穿透"],
+      "sdk_key": "AR23P_LIBERATOR_PENETRATOR",
+      "sources": ["https://helldivers.wiki.gg/zh/wiki/AR-23P_Liberator_Penetrator","https://helldivers.wiki.gg/wiki/Lib_Pen"],
+      "handling": {"rpm":640,"modes":["半自动","连射","自动"],"capacity":45,"spare":8,"start_spare":6,"supply":8,"ammo_box":4,"reload_s":3,"ergonomics":59,"noise_m_approx":48,"drift":[10,15],"climb":[9,22],"spread":[1,1],"sway":1},
+      "projectile":{"size_mm":5.5,"mass_g":4.5,"velocity_m_s":1000,"drag":0.30,"gravity":1,"penetration_slowdown":0.25,"lifetime_s":null},
+      "direct":{"standard":65,"durable":15,"armor":["中甲","中甲","中甲","无甲"],"demolition":10,"stagger":10,"push_force":10},
+      "notes":"寿命没有在该表列出。读取本机最终行，不将缺失值写为 0。"
+    },
+    {
+      "name":"G-8 焚身", "aliases":["G8","焚身","Immolation","Molotov","烈焰弹","火焰地板","持续燃烧区","地面燃烧","燃烧地面","火池"],
+      "sdk_key":"G8_IMMOLATION",
+      "sources":["https://helldivers.wiki.gg/zh/wiki/G-8_%E7%84%9A%E8%BA%AB?variant=zh","https://helldivers.wiki.gg/wiki/Immolation"],
+      "handling":{"capacity":6,"start":4,"supply":3,"trigger":"撞击","cookable":false},
+      "explosion":{"inner_m":4,"outer_m":10,"shockwave_m":10,"falloff":"quick","standard":20,"durable":20,"outer_damage":[19,0],"armor":["无甲","轻甲","无甲"],"fire_strength":100,"demolition":0,"stagger":40,"push_force":null},
+      "ground_fire_s":27,"status":{"fire_s":3,"standard":100,"durable":100,"demolition":0,"stagger":0,"push_force":0},
+      "notes":"区分落点火场、目标燃烧状态、爆炸及拆毁。爆炸推力未列，不能借用燃烧状态的推力。SDK 的 32 是爆炸类型，339 是对应的伤害行。"
+    },
+    {
+      "name":"B/FLAM-80 焚燃者", "aliases":["BFLAM80","Cremator","炎息","火焰射流","火焰喷射","背包供弹","原版HUD","喷火器"],
+      "sdk_key":"BFLAM80_CREMATOR",
+      "sources":["https://helldivers.wiki.gg/wiki/B%2FFLAM-80_Cremator"],
+      "handling":{"capacity":500,"ergonomics":5,"drift":[0,0],"climb":[0,5],"spread":[10,10],"sway":1,"noise_m_approx":33},
+      "spray":{"standard":3,"durable":3,"armor":["重甲","重甲","重甲","重甲"],"fire_strength":3,"slow_strength":2,"panic_strength":4,"demolition":10,"stagger":5,"push_force":5},
+      "status":{"fire_s":3,"panic_s":1,"slow_s":0.5,"standard":100,"durable":100,"demolition":0,"stagger":0,"push_force":0},
+      "notes":"本机日志证实喷射器 damage 为 17，另一个同名宏 466 不能直接替用。Wiki 概览与详表补给量冲突，未采用。玩家射流保留原生 projectile=0，私有 damage 负责直接作用。"
+    },
+    {
+      "name":"FLAM-40 火焰喷射器", "aliases":["FLAM40","Flamethrower","火焰射流","火焰喷射","喷火器"],
+      "sdk_key":"FLAM40_FLAMETHROWER",
+      "sources":["https://helldivers.wiki.gg/wiki/FLAM-40_Flamethrower"],
+      "handling":{"capacity":150,"spare":5,"start_spare":3,"supply":6,"ammo_box":3,"ergonomics":5,"drift":[0,0],"climb":[0,5],"spread":[10,10],"sway":1,"noise_m_approx":33},
+      "spray":{"standard":2,"durable":2,"armor":["重甲","重甲","重甲","重甲"],"fire_strength":2,"slow_strength":1,"panic_strength":3,"demolition":10,"stagger":5,"push_force":null},
+      "notes":"常规玩家喷射器对照。表中未明确列出的直击推力保留未知。"
+    }
+  ]
+}

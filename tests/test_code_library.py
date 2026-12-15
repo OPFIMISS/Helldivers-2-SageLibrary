@@ -12,7 +12,9 @@ class CodeLibraryTests(unittest.TestCase):
         self.assertEqual(len(catalog), len({t['id'] for t in catalog}))
         for topic in catalog:
             for path in topic['paths']:
-                self.assertTrue((ROOT / path).is_file(), path)
+                self.assertTrue((ROOT / path).exists(), path)
+                if (ROOT / path).is_dir():
+                    self.assertTrue(any(p.is_file() for p in (ROOT / path).rglob('*')), path)
             self.assertTrue(topic['notes'])
             self.assertTrue(topic['game_builds'])
 

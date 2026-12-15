@@ -1,10 +1,22 @@
 # 代码与故障检索
 
+查本机 SDK、已安装 MOD 源码、骨骼和资源引用，使用 [HellForge 本机索引](hellforge-index.md) 或 MCP 的 `hellforge_lookup`。
+
 HellForge 0.5出现“战备能注册，但轮盘、跳包、背包识别和像素HUD同时失效”时，先读[运行布局迁移](hellforge05-runtime-layout.md)，区分玩家/实体读取失败与Lua绘图失败。该页同时记录组件252与护盾194的真实限制。
 
 `code_library.py` 用 Python 标准库和 SQLite FTS5 检索本仓库，不需要联网、代理或游戏运行。首次查询建立 `.sagelib/code.sqlite3`；之后仅根据文件时间和大小判断是否更新，不扫描游戏、不计算资源哈希。缓存不上传 Git。
 
 ## 使用
+
+只找源码时加 `--sources`，排除说明文章和 JSON。直接按任务取资料用 `packet`，它先取源码并附关联原文件；不要求资源迁移助手存在，也不要求安装游戏。
+
+```powershell
+python code_library.py search "原生跳包" --sources
+python code_library.py packet "原生跳包" --out <新的输出目录>
+python code_library.py packet "切变 HF_ITEM_LAS22_SHEAR add_weapon" --install D:\HellForge\HellForge --out <新的输出目录>
+```
+
+任务包包含 `TASK.md`、`task.json` 和 `sources/`，保留原文件、命中片段的行号范围以及适用框架/SDK；不额外添加成功或研究阶段标签。`--install` 是可选项，只在需要查本机 SDK 时传入。导出前重新读取正文，文件变动后要求重查；不覆盖已有输出目录，不复制游戏素材。没有查到的实现不会自动生成。
 
 ```powershell
 python code_library.py search "MDL迁移" --framework 0.4 --runtime bridge
@@ -49,12 +61,12 @@ python code_library.py api 'source: steam' --docs
 
 ## MCP
 
-现有 `mcp_server.py` 提供 `search_fields`、`search_code`、`get_code`、`diagnose`、`get_environment`、`search_api`。后两者需在 MCP 服务配置的 `env` 中设置 `SAGELIB_HELLFORGE_ROOT`，重启该服务后生效。它和旧字段工具的 `SAGELIB_GAME_ROOT` 含义不同。代码和接口检索不需要旧字段数据库；没有配置 MCP 时直接用上述命令，工具不会自行注册到聊天客户端。
+现有 `mcp_server.py` 提供 `search_fields`、`search_code`、`get_code`、`diagnose`、`get_environment`、`search_api` 和 `collect_task_sources`。`search_code` 可传 `sources_only=true`；`collect_task_sources` 一次返回任务相关源码、行号和关联文件，不写任务包。SDK 查询需在 MCP 服务配置的 `env` 中设置 `SAGELIB_HELLFORGE_ROOT`；未配置时任务资料收集仍可读取仓库源码。它和旧字段工具的 `SAGELIB_GAME_ROOT` 含义不同。代码和接口检索不需要旧字段数据库或资源迁移助手。
 
 `diagnose` 输出候选原因和下一步检查，不自动改游戏，也不把相似错误当作同一次故障的证据。原始日志不进入索引；只收录经过整理的公开故障特征。
 
 ## 维护
 
-详细文章和代码仍放各 Skill 的 `references/`、`assets/`、`scripts/`。三个检索工具源码 `code_library.py`、`sdk_library.py`、`mcp_server.py` 也进入代码索引并可用 `get` 读取；其他根目录文件不会因此开放。`docs/code-catalog.json` 只登记稳定主题 ID、别名、来源路径、环境和验证状态，不抄一份实现。新增主题登记一次；修复已有主题更新原文和状态即可，不追加首页流水账。
+详细文章和代码仍放各 Skill 的 `references/`、`assets/`、`scripts/`。检索工具 `code_library.py`、`sdk_library.py`、`mcp_server.py`、`task_packet.py` 及 `tools/` 下的源码进入索引，并可用 `get` 读取；排除 bin、obj、缓存和生成目录。其他根目录文件不会因此开放。主题路径可以指向源码目录，其下文本继承该主题的检索别名。`docs/code-catalog.json` 登记稳定主题和来源，不抄一份实现；历史记录继续保留，不要求每次给新源码追加状态标签。
 
 入口先读环境与状态，再取相关代码，最后核对依赖。无主题标注的文件可全文命中，但过滤环境时不会假定其兼容；行号由当前文件生成，不手工维护。
