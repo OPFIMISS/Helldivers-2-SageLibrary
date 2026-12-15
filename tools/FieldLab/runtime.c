@@ -242,6 +242,7 @@ static void check_audio(HfMod* mod)
     CHECK(played==12);
 }
 #include "combat.h"
+#include "history_cases.h"
 int main(int argc,char** argv)
 {
     CHECK(argc==3);
@@ -249,6 +250,8 @@ int main(int argc,char** argv)
     const HfApi* handle=&fixture;
     HfMod* mod=(HfMod*)&handle;
 #ifdef LAB_COMBAT
+    if (!strcmp(argv[1],"gravity")) {lab_gravity();return 0;}
+    if (!strcmp(argv[1],"supply")) {lab_supply();return 0;}
     if (!strcmp(argv[1],"flame")) {lab_flame(mod);return 0;}
     if (!strcmp(argv[1],"ammo")) {lab_ammo();return 0;}
     if (!strcmp(argv[1],"life")) {lab_lifetime(mod);return 0;}

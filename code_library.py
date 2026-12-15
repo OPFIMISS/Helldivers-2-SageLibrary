@@ -10,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 CATALOG = "docs/code-catalog.json"
 SUFFIXES = {".md", ".h", ".c", ".cpp", ".cs", ".lua", ".py", ".json", ".patch", ".xaml", ".csproj", ".ps1"}
-TOOL_SOURCES = {"code_library.py", "sdk_library.py", "mcp_server.py", "task_packet.py", "hf.py", "sdk_contracts.py", "combat_library.py"}
+TOOL_SOURCES = {"code_library.py", "sdk_library.py", "mcp_server.py", "task_packet.py", "hf.py", "sdk_contracts.py", "combat_library.py", "playbook.py"}
 IGNORED = {".git", "bin", "obj", "cache", "output", "out", "before", "work", "node_modules", "__pycache__"}
 
 
@@ -199,7 +199,9 @@ def diagnose(symptom, limit=5, framework=None, root=ROOT):
             candidates.append((score, {**metadata(topic), "matched_signals": hits,
                                        "paths": topic["paths"]}))
     candidates.sort(key=lambda item: item[0], reverse=True)
+    from playbook import select
     return {"candidates": [c for _, c in candidates[:limit]],
+            "field_support_cases": select(symptom,limit) if not framework or framework.startswith('0.5') else [],
             "warning": "Candidate causes only. Confirm the same session and failure stage before editing."}
 
 

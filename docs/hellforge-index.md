@@ -4,6 +4,8 @@
 
 [战斗机制、原版候选与离线测试](combat-workflow.md)支持按中文术语找字段和对照数据。
 
+按日常描述查过去反复遇到的问题和定向测试，见 [需求与验收](player-workflow.md)。
+
 ## SDK 精确查询与依赖
 
 优先用 `sdk` 查当前头文件，`needs` 反查已安装 MOD 的接口依赖。结果可直接传给 AI。前置库的接口和示例见 [SageKit](../sagekit/README.md)。

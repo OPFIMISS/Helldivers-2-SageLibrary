@@ -11,6 +11,8 @@ from catalog import LAB, ROOT, MOD, SDK, OUT, RANGE, BINDINGS, read, bindings
 from replay import summarize
 
 CASES = {
+    'supply': 'B-400 比例分支、归属、模块去重，未识别游戏内拾取物',
+    'gravity': '奇点内外圈、重叠选择和向心速度，未验证实机位移',
     'life': '弹丸有效寿命、寿命浮动及探测距离',
     'flame': '原生射流、三项作用力和 G-8 落地效果引用',
     'ammo': '原版弹量数值、背包切换和散热读数',

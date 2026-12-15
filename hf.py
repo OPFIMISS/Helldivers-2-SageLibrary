@@ -189,6 +189,9 @@ def excerpt(c,root,file,line,radius=5):
     return [{"line":i+1,"text":data[i][:1000]} for i in range(max(0,line-radius-1),min(len(data),line+radius))]
 
 def query(action,q="",kind="",unit="",limit=8,offset=0,file="",line=1):
+    if action=="brief":
+        from playbook import brief
+        return brief(root_path(),q,limit,offset)
     if action=="needs":
         from sdk_contracts import needs
         return needs(root_path(),q,kind,limit,offset,file)
@@ -314,7 +317,7 @@ def query(action,q="",kind="",unit="",limit=8,offset=0,file="",line=1):
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("action",choices="build refresh sdk sdk-build needs combat compare audit report status find symbol refs read asset bone links used-by".split())
+    p.add_argument("action",choices="build refresh brief sdk sdk-build needs combat compare audit report status find symbol refs read asset bone links used-by".split())
     p.add_argument("q",nargs="?",default="")
     for flag in ("kind","unit","file","install","hashes"):p.add_argument("--"+flag,default="")
     p.add_argument("--code-only",action="store_true")

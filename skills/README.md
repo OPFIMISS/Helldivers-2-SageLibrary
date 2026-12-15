@@ -8,6 +8,8 @@
 
 查完整声明、字段偏移、SDK 依赖时用 `hf.py sdk` 与 `hf.py needs`。新建 SDK20 工程或复用事件、资源包、任务计时器时查 [SageKit 前置库](../sagekit/README.md)。
 
+复现旧问题或收到玩家口语描述时，用 [需求与验收](../docs/player-workflow.md) 的 `hf.py brief` 查已知误判、源码位置、适用测试及实机缺口。
+
 ## 开发入口
 
 | 任务 | Skill |

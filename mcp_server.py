@@ -102,6 +102,8 @@ def main():
     def hellforge_lookup(action: str, q: str = "", kind: str = "", unit: str = "",
                          limit: int = 8, offset: int = 0, file: str = "", line: int = 1) -> str:
         """Read the indexed local HellForge SDK, MOD source, game resources and skeletons.
+        Use brief first for player descriptions in Chinese. It returns acceptance criteria,
+        past mistakes, current FieldSupport source lines, test coverage and in-game checks.
         Start with sdk for Clang signatures, struct layouts, comments, related types,
         usage and MOD examples. Use q="HfApi.load_package", "游戏线程" or kind="kit".
         Use needs with an installed MOD folder name to map its SDK dependencies to source lines.

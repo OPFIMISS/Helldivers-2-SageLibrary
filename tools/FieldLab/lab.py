@@ -55,8 +55,8 @@ def offline(source,index,only):
     if only in ('all','native','combat') or only in checks.CASES:
         ready=test('native','C 运行环境',checks.compile_runtime,source)
         for case,title in checks.CASES.items():
-            combat=case in {'flame','life','ammo'}
-            if only=='combat' and not combat and case!='audio':continue
+            combat=case in {'flame','life','ammo','gravity','supply'}
+            if only=='combat' and case not in ('flame','life','ammo','audio'):continue
             if only not in ('all','native','combat',case):
                 continue
             if combat and not (source/'src/gameplay/lab_projectiles.h').exists():
