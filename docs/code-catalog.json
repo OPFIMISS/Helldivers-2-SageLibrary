@@ -259,6 +259,54 @@
       ]
     },
     {
+      "id": "jump-landing",
+      "title": "跳包落地后手臂上抬与骨骼恢复",
+      "aliases": [
+        "跳包模块",
+        "跳包骨骼",
+        "落地抬臂",
+        "跳包落地",
+        "jump_done",
+        "land_light",
+        "field_landing_step",
+        "mobility_lua_poll"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-modules/references/native-jump-pack.md",
+        "skills/helldivers2-hellforge-modules/assets/native-jump/0.15.9/mobility_native_jump.h",
+        "skills/helldivers2-hellforge-modules/assets/native-jump/0.15.9/jump_policy.h",
+        "skills/helldivers2-hellforge-modules/assets/native-jump/0.15.9/mobility_lua_poll.h",
+        "skills/helldivers2-hellforge-modules/assets/native-jump/0.15.9/landing.lua"
+      ],
+      "framework": [
+        "0.5"
+      ],
+      "sdk": [
+        20
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native",
+        "lua"
+      ],
+      "status": "user-verified",
+      "notes": "用户确认 0.15.9 跳包落地姿态恢复。携弹起跳和单个动画事件的作用未单独验证。",
+      "symptoms": [
+        "跳包骨骼",
+        "手臂上抬",
+        "落地抬臂",
+        "落地骨骼错位",
+        "跳完抬枪",
+        "跳包落地"
+      ],
+      "checks": [
+        "先确认原生飞行结束、角色一致且高度稳定，再检查一次性落地请求。",
+        "核对 jump_done 和 land_light 的动画层。飞行位清零无法证明姿态已恢复。"
+      ]
+    },
+    {
       "id": "cloak-render",
       "title": "光学迷彩骨骼折射与恢复",
       "aliases": [
