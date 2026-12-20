@@ -87,6 +87,63 @@
       ]
     },
     {
+      "id": "stratagem-pages",
+      "title": "原版战备 HUD 翻页与地质调查仪的区域判定",
+      "aliases": [
+        "Ctrl+Q/E",
+        "战备翻页",
+        "额外战备",
+        "战备轮盘",
+        "地震探测仪",
+        "地质调查仪",
+        "地质勘探钻机",
+        "原版HUD",
+        "field_hud_refresh",
+        "field_item_update",
+        "field_mission_ready"
+      ],
+      "paths": [
+        "skills/helldivers2-hellforge-stratagem/references/stratagem-pages.md",
+        "skills/helldivers2-hellforge-stratagem/assets/stratagem-pages/0.15.20/extra_runtime.h",
+        "skills/helldivers2-hellforge-stratagem/assets/stratagem-pages/0.15.20/mission_pages.h",
+        "skills/helldivers2-hellforge-stratagem/assets/stratagem-pages/0.15.20/page_input.h",
+        "skills/helldivers2-hellforge-stratagem/assets/stratagem-pages/0.15.20/wheel_collect.h",
+        "skills/helldivers2-hellforge-stratagem/assets/stratagem-pages/0.15.20/hud_bridge.h",
+        "skills/helldivers2-hellforge-stratagem/assets/stratagem-pages/0.15.20/page_indicator.lua",
+        "skills/helldivers2-hellforge-stratagem/assets/stratagem-pages/0.15.21-probe-last.patch"
+      ],
+      "framework": [
+        "0.5"
+      ],
+      "sdk": [
+        20
+      ],
+      "game_builds": [
+        "25480438"
+      ],
+      "runtime": [
+        "native",
+        "lua"
+      ],
+      "status": "user-verified",
+      "notes": "玩家实机确认 Field Support 0.15.20 恢复原版列表、Ctrl + Q / E 翻页和调查点任务战备。0.15.21 单独调整探测仪到第一页末位，尚未实机确认。",
+      "symptoms": [
+        "原版战备HUD消失",
+        "只有页码没有列表",
+        "按住Ctrl不翻页",
+        "任务战备消失",
+        "调查点没有探测仪",
+        "轮盘显示全部任务战备",
+        "HUD render",
+        "0x66C920",
+        "0x1836510"
+      ],
+      "checks": [
+        "按 HUD controls、HUD page input、HUD page、HUD render 核对输入、选页和展开坐标。",
+        "核对真实授予槽、区域判定与冷却。轮盘和原版列表共享任务筛选，原生动画控制行坐标。"
+      ]
+    },
+    {
       "id": "capacity",
       "title": "注册容量与分类回退",
       "aliases": [

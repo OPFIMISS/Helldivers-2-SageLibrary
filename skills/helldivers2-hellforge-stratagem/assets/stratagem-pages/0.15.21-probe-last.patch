@@ -1,0 +1,20 @@
+--- a/src/gameplay/coop_runtime.h
++++ b/src/gameplay/coop_runtime.h
+@@ -324,6 +324,17 @@
+     }
+     if (!order.page_count) order.page_count=1;
+     order.page_offsets[order.page_count]=order.count;
++    /* Move only the seismic probe to the last row of page one. Keep the
++     * native slot numbers, all other relative ordering and page sizes intact. */
++    for (unsigned i=0;i<mission_count;++i) {
++        const uint32_t probe=order.slots[i];
++        if (order.types[probe]!=HF_STRATAGEM_SEISMIC_PROBE) continue;
++        const unsigned last=order.page_offsets[1]-1;
++        if (i<last) memmove(order.slots+i,order.slots+i+1,(last-i)*sizeof(probe));
++        if (i>last) memmove(order.slots+last+1,order.slots+last,(i-last)*sizeof(probe));
++        order.slots[last]=probe;
++        break;
++    }
+     AcquireSRWLockExclusive(&field_hud_order_lock);
+     if (field_hud_order.avatar==avatar && field_hud_order.page<order.page_count) order.page=field_hud_order.page;
+     const bool changed=memcmp(&order,&field_hud_order,sizeof(order))!=0;

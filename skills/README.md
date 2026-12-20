@@ -61,6 +61,7 @@
 | 外骨骼移速、减速减免和通用装填加速 | [外骨骼原生倍率](helldivers2-hellforge-modules/references/exoskeleton.md) |
 | 定向护盾0次、签名与组件194共享索引拒绝 | [护盾拒绝链](helldivers2-hellforge-modules/references/directional-shield.md) |
 | 隐身多出十字人形、材质错误、背包永久隐藏 | [骨骼折射与恢复](helldivers2-hellforge-stratagem/references/skinned-refraction.md) |
+| 原版战备 HUD 消失、Ctrl + Q / E 翻页、地质调查仪与任务轮盘筛选 | [原生战备分页](helldivers2-hellforge-stratagem/references/stratagem-pages.md) |
 | 常驻 HUD、独立 UI 世界和像素数字 | [Lua HUD](helldivers2-hellforge-stratagem/references/native-lua-hud.md) |
 | 汉字变问号、字体字表缺字 | [原生字体](helldivers2-hellforge-stratagem/references/native-font-glyphs.md) |
 | 原版风格战备图标、名称和说明 | [图标与文案](helldivers2-hellforge-stratagem/references/presentation.md) |
